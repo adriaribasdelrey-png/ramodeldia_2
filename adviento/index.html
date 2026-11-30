@@ -173,7 +173,8 @@ if (!window.ES_MOVIL) {
 const MAQUETA = '';
 // Cada casa se abre a las 12:00 (hora de Madrid) de su día: la 1 el 1 de diciembre, la 2 el día 2… hasta la 24.
 const ANIO = 2026, HORA_APERTURA = 12, ZONA = 'Europe/Madrid';
-const APERTURA_1 = new Date('2026-12-01T12:00:00+01:00');
+// La casa 1 se abre en cuanto empieza el 1 de diciembre; las demás, a las 12:00 de su día.
+const APERTURA_1 = new Date('2026-12-01T00:00:00+01:00');
 let DESFASE = 0; // diferencia entre la hora del servidor y la del móvil (ms)
 const DIAS = {
   1: { juego: 'parejas',
@@ -202,7 +203,7 @@ function diaAbierto(fecha) {
   const p = partes(fecha);
   if (p.y > ANIO || (p.y === ANIO && p.m === 12 && p.d > 24)) return 24;
   if (p.y < ANIO || p.m !== 12) return 0;
-  return Math.min(24, p.h >= HORA_APERTURA ? p.d : p.d - 1);
+  return Math.min(24, Math.max(1, p.h >= HORA_APERTURA ? p.d : p.d - 1));
 }
 
 /* ---------- Utilidades ---------- */
