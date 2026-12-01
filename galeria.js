@@ -9,7 +9,7 @@
     tamTitulo: '44px', tamTexto: '17px', rampa: null,
   }, window.GALERIA_TEMA || {});
   const PIXEL = T.modo === 'pixel';
-  const INICIO = [2026, 11, 24], BLOQUES = 4, POR_BLOQUE = 81, HORA_CAMBIO = 6;
+  const INICIO = [2026, 11, 24], BLOQUES = 4, POR_BLOQUE = 81, HORA_CAMBIO = 0;
   const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const MES3 = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   if (window.ES_MOVIL === false) return;

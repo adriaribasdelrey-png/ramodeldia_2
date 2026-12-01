@@ -70,6 +70,14 @@
   .carta.mal .giro{animation:temblor .35s ease}
   @keyframes temblor{25%{translate:-3px 0}75%{translate:3px 0}}
   .t-pie{display:flex;justify-content:space-between;margin-top:14px;font:italic 400 17px/1 var(--f);color:#7d6654}
+  .rasca{position:relative;aspect-ratio:3/2;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(80,50,20,.22)}
+  .rasca-fondo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;
+    background:radial-gradient(circle at 30% 20%,#fff8e8,#f3e3c3);color:var(--burdeos)}
+  .rasca-fondo small{font:600 11px/1 var(--f);letter-spacing:.3em;text-transform:uppercase;color:var(--oro2)}
+  .rasca-fondo span{font:italic 500 22px/1.3 var(--f)}
+  #rascaCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .7s ease}
+  #rascaCv.fuera{opacity:0;pointer-events:none}
+  .rasca-pie{margin:12px 0 0;text-align:center;font:italic 400 17px/1 var(--f);color:#7d6654}
   .premio{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
   .premio .msg{margin:0;font:italic 400 20px/1.55 var(--f);color:var(--tinta);max-width:30ch}
   .vale{position:relative;width:100%;max-width:290px;padding:18px 22px 20px;color:var(--burdeos);text-align:center;
@@ -149,9 +157,14 @@
       </svg>
     </div>
     <div id="juego">
-      <p class="t-sub">Encuentra las parejas para abrir la puerta.</p>
+      <p class="t-sub" id="jSub">Encuentra las parejas para abrir la puerta.</p>
       <div class="tablero" id="tablero"></div>
-      <div class="t-pie"><span id="movs">0 intentos</span><span id="pares">0 de 6 parejas</span></div>
+      <div class="t-pie" id="tPie"><span id="movs">0 intentos</span><span id="pares">0 de 6 parejas</span></div>
+      <div class="rasca" id="rasca" hidden>
+        <div class="rasca-fondo"><small>Vale por</small><span id="rascaTxt"></span></div>
+        <canvas id="rascaCv" aria-label="Tarjeta dorada para rascar con el dedo"></canvas>
+      </div>
+      <p class="rasca-pie" id="rascaPie" hidden>Rasca con el dedo</p>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -171,15 +184,18 @@ if (!window.ES_MOVIL) {
 /* ---------- Ajustes ---------- */
 // Versión real: usa la fecha del servidor. (Para probar, poner aquí una fecha como '2026-12-01T09:00'.)
 const MAQUETA = '';
-// Cada casa se abre a las 12:00 (hora de Madrid) de su día: la 1 el 1 de diciembre, la 2 el día 2… hasta la 24.
-const ANIO = 2026, HORA_APERTURA = 12, ZONA = 'Europe/Madrid';
-// La casa 1 se abre en cuanto empieza el 1 de diciembre; las demás, a las 12:00 de su día.
+// Cada casa se abre a las 00:00 (hora de Madrid) de su día: la 1 el 1 de diciembre, la 2 el día 2… hasta la 24.
+const ANIO = 2026, HORA_APERTURA = 0, ZONA = 'Europe/Madrid';
+// Todas las casas se abren a las 00:00 de su día.
 const APERTURA_1 = new Date('2026-12-01T00:00:00+01:00');
 let DESFASE = 0; // diferencia entre la hora del servidor y la del móvil (ms)
 const DIAS = {
   1: { juego: 'parejas',
        msg: 'Empieza diciembre y empieza la cuenta atrás: veinticuatro puertas, una cada mañana. Esta es la primera, y ya tiene premio.',
        vale: 'un chocolate caliente, cuando tú quieras.' },
+  2: { juego: 'rasca',
+       msg: 'Segundo día, segunda puerta. Que diciembre se vaya llenando de pequeñas cosas bonitas, como esta.',
+       vale: 'una tarde de peli y manta. Tú eliges la película.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -784,7 +800,7 @@ cv.addEventListener('pointerdown', (e) => {
   const c = CASAS.slice().reverse().find((k) => k.caja && x >= k.caja.x && x <= k.caja.x + k.caja.w && y >= k.caja.y && y <= k.caja.y + k.caja.h);
   if (!c) return;
   if (c.n === 1 && ABIERTO === 0) { abrirCuenta(); return; }
-  if (c.n > ABIERTO) { c.temblor = 0.4; avisar(`Esta casa se abre el ${c.n} de diciembre a las 12:00`); return; }
+  if (c.n > ABIERTO) { c.temblor = 0.4; avisar(`Esta casa se abre el ${c.n} de diciembre a las 00:00`); return; }
   if (!DIAS[c.n]) { avisar('Esta puerta todavía se está preparando'); return; }
   const t = performance.now() / 1000;
   ANIM = { casa: c, t0: t, d: hechos.has(c.n) ? 0.45 : 0.9, fin: () => abrirTarjeta(c) };
@@ -848,7 +864,55 @@ function abrirTarjeta(k) {
   puerta.hidden = false; puerta.classList.remove('entra'); void puerta.offsetWidth; puerta.classList.add('entra');
   if (hechos.has(k.n)) return mostrarPremio(k.n);
   juego.hidden = false; premio.hidden = true;
-  parejas(k.n);
+  const tipo = DIAS[k.n].juego;
+  for (const id of ['tablero', 'tPie']) document.getElementById(id).hidden = tipo !== 'parejas';
+  for (const id of ['rasca', 'rascaPie']) document.getElementById(id).hidden = tipo !== 'rasca';
+  if (tipo === 'rasca') rasca(k.n); else parejas(k.n);
+}
+/* ---------- Juego: rasca y descubre ---------- */
+function rasca(n) {
+  document.getElementById('jSub').textContent = 'Rasca la tarjeta dorada para descubrir tu regalo.';
+  document.getElementById('rascaTxt').textContent = DIAS[n].vale;
+  const cvs = document.getElementById('rascaCv');
+  const nuevo = cvs.cloneNode(true); nuevo.classList.remove('fuera'); cvs.replaceWith(nuevo);
+  const c = nuevo, x = c.getContext('2d');
+  requestAnimationFrame(() => {
+    // tamaño real del recuadro (sin contar la animación de entrada de la tarjeta)
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+    const W2 = c.width, H2 = c.height;
+    const g = x.createLinearGradient(0, 0, W2, H2);
+    g.addColorStop(0, '#b8902a'); g.addColorStop(0.3, '#f0d77a'); g.addColorStop(0.55, '#c9a23e'); g.addColorStop(0.8, '#f7e3a1'); g.addColorStop(1, '#a8801f');
+    x.fillStyle = g; x.fillRect(0, 0, W2, H2);
+    const r = rngF(n * 97);
+    for (let i = 0; i < 220; i++) { x.fillStyle = `rgba(255,255,240,${0.15 + r() * 0.5})`; x.beginPath(); x.arc(r() * W2, r() * H2, (0.4 + r() * 1.6) * dpr, 0, TAU); x.fill(); }
+    x.strokeStyle = 'rgba(122,31,46,.35)'; x.lineWidth = dpr; x.setLineDash([5 * dpr, 4 * dpr]);
+    x.strokeRect(10 * dpr, 10 * dpr, W2 - 20 * dpr, H2 - 20 * dpr); x.setLineDash([]);
+    x.fillStyle = '#7a1f2e'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `italic 500 ${Math.round(26 * dpr)}px "Cormorant Garamond", Georgia, serif`;
+    x.fillText('✦ Rasca aquí ✦', W2 / 2, H2 / 2);
+    let pulsado = false, ultimo = null, cuenta = 0, hecho = false;
+    const punto = (e) => { const bb = c.getBoundingClientRect(); return [(e.clientX - bb.left) * (W2 / bb.width), (e.clientY - bb.top) * (H2 / bb.height)]; };
+    const borrar = (p) => {
+      x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 34 * dpr;
+      x.beginPath(); x.moveTo(...(ultimo || p)); x.lineTo(...p); x.stroke();
+      x.beginPath(); x.arc(p[0], p[1], 17 * dpr, 0, TAU); x.fill();
+      x.globalCompositeOperation = 'source-over'; ultimo = p;
+      if (++cuenta % 6 === 0 && !hecho) {
+        const d = x.getImageData(0, 0, W2, H2).data; let vacio = 0, total = 0;
+        for (let i = 3; i < d.length; i += 4 * 24) { total++; if (d[i] < 40) vacio++; }
+        if (vacio / total > 0.55) {
+          hecho = true; c.classList.add('fuera');
+          hechos.add(n);
+          try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e2) { /* sin almacenamiento */ }
+          setTimeout(() => mostrarPremio(n), 1300);
+        }
+      }
+    };
+    c.addEventListener('pointerdown', (e) => { pulsado = true; ultimo = null; c.setPointerCapture(e.pointerId); borrar(punto(e)); });
+    c.addEventListener('pointermove', (e) => { if (pulsado) borrar(punto(e)); });
+    for (const ev of ['pointerup', 'pointercancel']) c.addEventListener(ev, () => { pulsado = false; ultimo = null; });
+  });
 }
 function cerrarTarjeta() {
   puerta.hidden = true;
@@ -864,6 +928,7 @@ function mostrarPremio(n) {
 function parejas(n) {
   const nombres = ['estrella', 'arbol', 'campana', 'regalo', 'vela', 'copo'], mazo = nombres.concat(nombres);
   for (let i = mazo.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; }
+  document.getElementById('jSub').textContent = 'Encuentra las parejas para abrir la puerta.';
   tablero.replaceChildren();
   let vistas = [], movs = 0, pares = 0, bloqueo = false;
   const mMovs = document.getElementById('movs'), mPares = document.getElementById('pares');
