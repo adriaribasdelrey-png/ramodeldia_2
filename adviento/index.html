@@ -81,7 +81,17 @@
   .rasca-fondo span{font:italic 500 22px/1.3 var(--f)}
   #rascaCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .7s ease}
   #rascaCv.fuera{opacity:0;pointer-events:none}
-  .rasca-pie{margin:12px 0 0;text-align:center;font:italic 400 17px/1 var(--f);color:#7d6654}
+  .rasca-pie{margin:12px 0 0;text-align:center;font:italic 400 17px/1.3 var(--f);color:#7d6654}
+  .circuito{aspect-ratio:1/1}
+  #circCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .7s ease}
+  #circCv.fuera{opacity:0;pointer-events:none}
+  .circuito.error{animation:errorBorde .45s ease}
+  @keyframes errorBorde{0%,100%{box-shadow:0 0 0 1px rgba(184,144,42,.6)}30%{box-shadow:0 0 0 4px #c9374b,0 0 18px rgba(201,55,75,.6)}}
+  .rasca-pie.mal{color:#b3263a}
+  .lab{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#fbf5ea;
+    box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(80,50,20,.18)}
+  #labCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  #labPie.mal{color:#b3263a}
   .premio{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
   .premio .msg{margin:0;font:italic 400 20px/1.55 var(--f);color:var(--tinta);max-width:30ch}
   .vale{position:relative;width:100%;max-width:290px;padding:18px 22px 20px;color:var(--burdeos);text-align:center;
@@ -169,6 +179,13 @@
         <canvas id="rascaCv" aria-label="Tarjeta dorada para rascar con el dedo"></canvas>
       </div>
       <p class="rasca-pie" id="rascaPie" hidden>Rasca con el dedo</p>
+      <div class="rasca circuito" id="circuito" hidden>
+        <div class="rasca-fondo"><small>Vale por</small><span id="circTxt"></span></div>
+        <canvas id="circCv" aria-label="Circuito dorado: rasca el camino desde la salida hasta la meta sin tocar los bordes"></canvas>
+      </div>
+      <p class="rasca-pie" id="circPie" hidden aria-live="polite">Empieza en la salida y no levantes el dedo</p>
+      <div class="lab" id="lab" hidden><canvas id="labCv" aria-label="Laberinto: lleva la estrella hasta el regalo"></canvas></div>
+      <div class="t-pie" id="labPie" hidden aria-live="polite"><span id="labTiempo">60 s</span><span id="labEstado">Lleva la estrella al regalo</span></div>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -196,7 +213,8 @@ let DESFASE = 0; // diferencia entre la hora del servidor y la del móvil (ms)
 const DIAS = {
   1: { juego: 'parejas',
        vale: 'un chocolate caliente, cuando tú quieras.' },
-  2: { juego: 'rasca',
+  3: { juego: 'laberinto', vale: 'un masaje de 20 minutos.' },
+  2: { juego: 'circuito',
        vale: 'ver la película que tú escojas.' },
 };
 const TAU = Math.PI * 2;
@@ -883,9 +901,200 @@ function abrirTarjeta(k) {
   if (hechos.has(k.n)) return mostrarPremio(k.n);
   juego.hidden = false; premio.hidden = true;
   const tipo = DIAS[k.n].juego;
-  for (const id of ['tablero', 'tPie']) document.getElementById(id).hidden = tipo !== 'parejas';
-  for (const id of ['rasca', 'rascaPie']) document.getElementById(id).hidden = tipo !== 'rasca';
-  if (tipo === 'rasca') rasca(k.n); else parejas(k.n);
+  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'] };
+  for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
+  ({ parejas, rasca, circuito, laberinto }[tipo] || parejas)(k.n);
+}
+let pararJuego = null;
+
+/* ---------- Juego: circuito dorado (rascar el camino sin tocar los bordes) ---------- */
+function circuito(n) {
+  document.getElementById('jSub').textContent = 'Rasca el camino de la salida a la meta sin tocar los bordes ni levantar el dedo.';
+  document.getElementById('circTxt').textContent = DIAS[n].vale;
+  const caja = document.getElementById('circuito'), pie = document.getElementById('circPie');
+  pie.textContent = 'Empieza en la salida y no levantes el dedo'; pie.classList.remove('mal');
+  const viejo = document.getElementById('circCv'), c = viejo.cloneNode(true); c.classList.remove('fuera'); viejo.replaceWith(c);
+  const x = c.getContext('2d');
+  // camino en zigzag (coordenadas de 0 a 1)
+  const RUTA = [[0.12, 0.88], [0.12, 0.14], [0.37, 0.14], [0.37, 0.72], [0.63, 0.72], [0.63, 0.14], [0.88, 0.14], [0.88, 0.88]];
+  requestAnimationFrame(() => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+    const W2 = c.width, H2 = c.height, A = 11 * dpr; // medio ancho del camino
+    const P = RUTA.map(([a, b]) => [a * W2, b * H2]);
+    const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const TOTAL = cum[cum.length - 1];
+    function proyectar(px, py) {
+      let mejor = { d: Infinity, s: 0 };
+      for (let i = 1; i < P.length; i++) {
+        const [ax, ay] = P[i - 1], [bx, by] = P[i], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+        const u = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
+        const qx = ax + dx * u, qy = ay + dy * u, d = Math.hypot(px - qx, py - qy);
+        if (d < mejor.d) mejor = { d, s: cum[i - 1] + Math.sqrt(L2) * u };
+      }
+      return mejor;
+    }
+    function pintar() {
+      x.globalCompositeOperation = 'source-over';
+      const g = x.createLinearGradient(0, 0, W2, H2);
+      g.addColorStop(0, '#b8902a'); g.addColorStop(0.3, '#f0d77a'); g.addColorStop(0.55, '#c9a23e'); g.addColorStop(0.8, '#f7e3a1'); g.addColorStop(1, '#a8801f');
+      x.fillStyle = g; x.fillRect(0, 0, W2, H2);
+      const r = rngF(n * 53);
+      for (let i = 0; i < 200; i++) { x.fillStyle = `rgba(255,255,240,${0.15 + r() * 0.45})`; x.beginPath(); x.arc(r() * W2, r() * H2, (0.4 + r() * 1.4) * dpr, 0, TAU); x.fill(); }
+      x.lineJoin = 'round'; x.lineCap = 'round';
+      const trazo = (w, col) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(...P[0]); for (const p of P) x.lineTo(...p); x.stroke(); };
+      trazo(A * 2 + 5 * dpr, '#7a1f2e'); trazo(A * 2, '#e6c66a');
+      x.fillStyle = '#2f6b4a'; x.beginPath(); x.arc(...P[0], A * 1.35, 0, TAU); x.fill();
+      x.fillStyle = '#c9374b'; x.beginPath(); x.arc(...P[P.length - 1], A * 1.35, 0, TAU); x.fill();
+      x.fillStyle = '#fff5dc'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `600 ${Math.round(10 * dpr)}px "Cormorant Garamond", Georgia, serif`;
+      x.fillText('SALIDA', P[0][0], P[0][1]); x.fillText('META', P[P.length - 1][0], P[P.length - 1][1]);
+    }
+    pintar();
+    let activo = false, maxS = 0, ultimo = null, hecho = false;
+    const punto = (e) => { const bb = c.getBoundingClientRect(); return [(e.clientX - bb.left) * (W2 / bb.width), (e.clientY - bb.top) * (H2 / bb.height)]; };
+    function fallar(txt) {
+      activo = false; ultimo = null; maxS = 0;
+      pie.textContent = txt; pie.classList.add('mal');
+      caja.classList.remove('error'); void caja.offsetWidth; caja.classList.add('error');
+      setTimeout(pintar, 120);
+    }
+    function borrar(p) {
+      x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = A * 1.7;
+      x.beginPath(); x.moveTo(...(ultimo || p)); x.lineTo(...p); x.stroke();
+      x.globalCompositeOperation = 'source-over'; ultimo = p;
+    }
+    c.addEventListener('pointerdown', (e) => {
+      if (hecho) return;
+      const p = punto(e);
+      if (Math.hypot(p[0] - P[0][0], p[1] - P[0][1]) > A * 1.6) { pie.textContent = 'Tienes que empezar en la salida (el círculo verde)'; pie.classList.add('mal'); return; }
+      c.setPointerCapture(e.pointerId); activo = true; maxS = 0; ultimo = null;
+      pie.textContent = 'Muy bien, sigue el camino…'; pie.classList.remove('mal');
+      borrar(p);
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (!activo || hecho) return;
+      const p = punto(e), pr = proyectar(p[0], p[1]);
+      if (pr.d > A) { fallar('¡Has tocado el borde! Vuelve a empezar desde la salida.'); return; }
+      if (pr.s > maxS + A * 3) { fallar('¡Te has saltado un trozo! Vuelve a empezar desde la salida.'); return; }
+      maxS = Math.max(maxS, pr.s);
+      borrar(p);
+      if (maxS > TOTAL - A && Math.hypot(p[0] - P[P.length - 1][0], p[1] - P[P.length - 1][1]) < A * 1.4) {
+        hecho = true; activo = false;
+        pie.textContent = '¡Lo has conseguido!'; pie.classList.remove('mal');
+        c.classList.add('fuera');
+        hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e2) { /* sin almacenamiento */ }
+        setTimeout(() => mostrarPremio(n), 1300);
+      }
+    });
+    for (const ev of ['pointerup', 'pointercancel']) c.addEventListener(ev, () => { if (activo && !hecho) fallar('Has levantado el dedo. Vuelve a empezar desde la salida.'); });
+  });
+}
+
+/* ---------- Juego: laberinto con tiempo ---------- */
+function laberinto(n) {
+  document.getElementById('jSub').textContent = 'Arrastra la estrella por los pasillos hasta el regalo antes de que se acabe el tiempo.';
+  const viejo = document.getElementById('labCv'), c = viejo.cloneNode(true); viejo.replaceWith(c);
+  const x = c.getContext('2d'), tiempoEl = document.getElementById('labTiempo'), estado = document.getElementById('labEstado'), pie = document.getElementById('labPie');
+  const N = 10, LIMITE = 60;
+  if (pararJuego) pararJuego();
+  let reloj = 0, restante = LIMITE, empezado = false, hecho = false;
+  pararJuego = () => { clearInterval(reloj); pararJuego = null; };
+  function crear(seed) {
+    const r = rngF(seed), muros = Array.from({ length: N * N }, () => [true, true, true, true]); // arriba, derecha, abajo, izquierda
+    const visto = new Array(N * N).fill(false), pila = [0]; visto[0] = true;
+    const D = [[0, -1, 0, 2], [1, 0, 1, 3], [0, 1, 2, 0], [-1, 0, 3, 1]];
+    while (pila.length) {
+      const cur = pila[pila.length - 1], cx = cur % N, cy = (cur / N) | 0;
+      const op = D.filter(([dx, dy]) => { const nx = cx + dx, ny = cy + dy; return nx >= 0 && ny >= 0 && nx < N && ny < N && !visto[ny * N + nx]; });
+      if (!op.length) { pila.pop(); continue; }
+      const [dx, dy, a, b] = op[Math.floor(r() * op.length)], nxt = (cy + dy) * N + cx + dx;
+      muros[cur][a] = false; muros[nxt][b] = false; visto[nxt] = true; pila.push(nxt);
+    }
+    return muros;
+  }
+  let muros, pos, rastro;
+  function reiniciar(seed) {
+    muros = crear(seed); pos = 0; rastro = new Set([0]); restante = LIMITE; empezado = false; hecho = false;
+    clearInterval(reloj); tiempoEl.textContent = `${LIMITE} s`; estado.textContent = 'Lleva la estrella al regalo'; pie.classList.remove('mal');
+    pintar();
+  }
+  let dpr = 1, W2 = 0, celda = 0, regalo = null;
+  function pintar() {
+    if (!W2) return;
+    x.clearRect(0, 0, W2, W2);
+    x.fillStyle = '#fbf5ea'; x.fillRect(0, 0, W2, W2);
+    x.fillStyle = 'rgba(212,175,55,.28)';
+    for (const i of rastro) x.fillRect((i % N) * celda + celda * 0.12, ((i / N) | 0) * celda + celda * 0.12, celda * 0.76, celda * 0.76);
+    x.fillStyle = 'rgba(47,107,74,.25)'; x.fillRect(celda * 0.08, celda * 0.08, celda * 0.84, celda * 0.84);
+    if (regalo) x.drawImage(regalo, (N - 1) * celda + celda * 0.1, (N - 1) * celda + celda * 0.1, celda * 0.8, celda * 0.8);
+    x.strokeStyle = '#7a1f2e'; x.lineWidth = Math.max(2, 2.6 * dpr); x.lineCap = 'round';
+    x.beginPath();
+    for (let i = 0; i < N * N; i++) {
+      const X = (i % N) * celda, Y = ((i / N) | 0) * celda, m = muros[i];
+      if (m[0]) { x.moveTo(X, Y); x.lineTo(X + celda, Y); }
+      if (m[1]) { x.moveTo(X + celda, Y); x.lineTo(X + celda, Y + celda); }
+      if (m[2]) { x.moveTo(X, Y + celda); x.lineTo(X + celda, Y + celda); }
+      if (m[3]) { x.moveTo(X, Y); x.lineTo(X, Y + celda); }
+    }
+    x.stroke();
+    // estrella
+    const sx = (pos % N + 0.5) * celda, sy = (((pos / N) | 0) + 0.5) * celda, R = celda * 0.36;
+    const gl = x.createRadialGradient(sx, sy, 0, sx, sy, R * 1.8); gl.addColorStop(0, 'rgba(255,210,122,.6)'); gl.addColorStop(1, 'rgba(255,210,122,0)');
+    x.fillStyle = gl; x.beginPath(); x.arc(sx, sy, R * 1.8, 0, TAU); x.fill();
+    x.fillStyle = '#d4a017'; x.beginPath();
+    for (let i = 0; i < 10; i++) { const rr = i % 2 ? R * 0.45 : R, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); }
+    x.closePath(); x.fill(); x.strokeStyle = '#8a6414'; x.lineWidth = Math.max(1, dpr); x.stroke();
+  }
+  function mover(dx, dy) {
+    if (hecho || restante <= 0) return false;
+    const cx = pos % N, cy = (pos / N) | 0, lado = dx === 1 ? 1 : dx === -1 ? 3 : dy === 1 ? 2 : 0;
+    if (muros[pos][lado]) return false;
+    pos = (cy + dy) * N + cx + dx; rastro.add(pos);
+    if (!empezado) {
+      empezado = true;
+      reloj = setInterval(() => {
+        restante--; tiempoEl.textContent = `${restante} s`;
+        if (restante <= 0) {
+          clearInterval(reloj); estado.textContent = '¡Se acabó el tiempo! Toca para reintentar'; pie.classList.add('mal');
+        }
+      }, 1000);
+    }
+    if (pos === N * N - 1) {
+      hecho = true; clearInterval(reloj); estado.textContent = '¡Lo has conseguido!';
+      hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+      setTimeout(() => mostrarPremio(n), 900);
+    }
+    pintar(); return true;
+  }
+  let arrastrando = false;
+  const celdaDe = (e) => { const bb = c.getBoundingClientRect(); return [Math.floor((e.clientX - bb.left) / bb.width * N), Math.floor((e.clientY - bb.top) / bb.height * N)]; };
+  function seguir(e) {
+    const [tx, ty] = celdaDe(e);
+    for (let paso = 0; paso < 4; paso++) {
+      const cx = pos % N, cy = (pos / N) | 0;
+      if (tx === cx && ty === cy) break;
+      const dx = Math.sign(tx - cx), dy = Math.sign(ty - cy);
+      const ok = (Math.abs(tx - cx) >= Math.abs(ty - cy) ? (dx && mover(dx, 0)) || (dy && mover(0, dy)) : (dy && mover(0, dy)) || (dx && mover(dx, 0)));
+      if (!ok) break;
+    }
+  }
+  c.addEventListener('pointerdown', (e) => {
+    if (restante <= 0 && !hecho) { reiniciar(Math.floor(Math.random() * 1e6)); return; }
+    arrastrando = true; c.setPointerCapture(e.pointerId); seguir(e);
+  });
+  c.addEventListener('pointermove', (e) => { if (arrastrando) seguir(e); });
+  for (const ev of ['pointerup', 'pointercancel']) c.addEventListener(ev, () => { arrastrando = false; });
+  c.tabIndex = 0;
+  c.addEventListener('keydown', (e) => {
+    const k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+    if (k) { e.preventDefault(); mover(...k); }
+  });
+  requestAnimationFrame(() => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    W2 = Math.round(c.clientWidth * dpr); c.width = W2; c.height = W2; celda = W2 / N;
+    regalo = icono('regalo');
+    reiniciar(n * 7919);
+  });
 }
 /* ---------- Juego: rasca y descubre ---------- */
 function rasca(n) {
@@ -934,6 +1143,7 @@ function rasca(n) {
 }
 function cerrarTarjeta() {
   puerta.hidden = true;
+  if (pararJuego) pararJuego();
   if (casaAbierta) ANIM = { casa: casaAbierta, t0: performance.now() / 1000, d: 0.45, cerrando: true };
   casaAbierta = null;
 }
