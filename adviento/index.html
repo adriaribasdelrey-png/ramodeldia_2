@@ -55,8 +55,12 @@
     font:500 24px/1 var(--f);color:var(--burdeos);background:transparent;border:1px solid rgba(184,144,42,.6)}
   .cerrar:focus-visible,.carta:focus-visible{outline:2px solid var(--burdeos);outline-offset:3px}
   .t-sub{margin:0 0 14px;text-align:center;font:italic 400 18px/1.35 var(--f);color:#6b5646}
-  .tablero{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;perspective:700px}
-  .carta{position:relative;aspect-ratio:3/4;border:0;padding:0;background:none;cursor:pointer}
+  .tablero{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;perspective:700px}
+  .carta{position:relative;aspect-ratio:4/5;border:0;padding:0;background:none;cursor:pointer}
+  .fallo{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 10px;text-align:center}
+  .fallo p{margin:0;font:italic 400 19px/1.45 var(--f);color:var(--burdeos)}
+  .reintentar{font:600 17px/1 var(--f);color:#fff;background:var(--burdeos);border:0;border-radius:999px;padding:12px 22px;cursor:pointer}
+  .reintentar:focus-visible{outline:2px solid var(--oro);outline-offset:3px}
   .giro{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
   .carta.vista .giro,.carta.hecha .giro{transform:rotateY(180deg)}
   .dorso,.frente{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -159,7 +163,7 @@
     <div id="juego">
       <p class="t-sub" id="jSub">Encuentra las parejas para abrir la puerta.</p>
       <div class="tablero" id="tablero"></div>
-      <div class="t-pie" id="tPie"><span id="movs">0 intentos</span><span id="pares">0 de 6 parejas</span></div>
+      <div class="t-pie" id="tPie"><span id="movs">0 de 20 intentos</span><span id="pares">0 de 8 parejas</span></div>
       <div class="rasca" id="rasca" hidden>
         <div class="rasca-fondo"><small>Vale por</small><span id="rascaTxt"></span></div>
         <canvas id="rascaCv" aria-label="Tarjeta dorada para rascar con el dedo"></canvas>
@@ -191,10 +195,8 @@ const APERTURA_1 = new Date('2026-12-01T00:00:00+01:00');
 let DESFASE = 0; // diferencia entre la hora del servidor y la del móvil (ms)
 const DIAS = {
   1: { juego: 'parejas',
-       msg: 'Empieza diciembre y empieza la cuenta atrás: veinticuatro puertas, una cada mañana. Esta es la primera, y ya tiene premio.',
        vale: 'un chocolate caliente, cuando tú quieras.' },
   2: { juego: 'rasca',
-       msg: 'Segundo día, segunda puerta. Que diciembre se vaya llenando de pequeñas cosas bonitas, como esta.',
        vale: 'una tarde de peli y manta. Tú eliges la película.' },
 };
 const TAU = Math.PI * 2;
@@ -837,6 +839,22 @@ function icono(nombre) {
     x.fillStyle = grad('#fff6e0', '#e8d2a8', -16, 40); x.beginPath(); x.roundRect(-14, -16, 28, 58, 3); x.fill();
     x.fillStyle = '#c9374b'; x.fillRect(-14, 6, 28, 6);
     x.beginPath(); x.moveTo(0, -46); x.quadraticCurveTo(12, -28, 0, -20); x.quadraticCurveTo(-12, -28, 0, -46); x.fillStyle = grad('#fff3b0', '#ff8f3b', -46, -20); x.fill();
+  } else if (nombre === 'baston') {
+    // bastón de caramelo
+    x.lineCap = 'round';
+    const camino = () => { x.beginPath(); x.moveTo(10, 44); x.lineTo(10, -16); x.arc(-6, -16, 16, 0, Math.PI, true); x.lineTo(-22, -6); };
+    x.strokeStyle = '#f7f3ea'; x.lineWidth = 15; camino(); x.stroke();
+    x.save(); x.setLineDash([8, 9]); x.strokeStyle = '#c9374b'; x.lineWidth = 15; camino(); x.stroke(); x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 3; x.beginPath(); x.moveTo(6, 40); x.lineTo(6, -14); x.stroke();
+  } else if (nombre === 'muneco') {
+    // muñeco de nieve
+    const nieve = (cx, cy, r) => { const g2 = x.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.2, cx, cy, r); g2.addColorStop(0, '#ffffff'); g2.addColorStop(1, '#c9d6ef'); x.fillStyle = g2; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); };
+    nieve(0, 24, 24); nieve(0, -14, 17);
+    x.fillStyle = '#2a2230'; x.fillRect(-15, -38, 30, 6); x.fillRect(-10, -56, 20, 19);
+    x.fillStyle = '#c9374b'; x.fillRect(-10, -42, 20, 4);
+    x.fillStyle = '#2a2230'; for (const [cx, cy] of [[-6, -18], [6, -18], [0, 14], [0, 24], [0, 34]]) { x.beginPath(); x.arc(cx, cy, 2.4, 0, TAU); x.fill(); }
+    x.fillStyle = '#ff8f3b'; x.beginPath(); x.moveTo(0, -12); x.lineTo(14, -9); x.lineTo(0, -8); x.closePath(); x.fill();
+    x.fillStyle = '#2f6b4a'; x.fillRect(-16, -2, 32, 6); x.fillRect(8, -2, 6, 16);
   } else {
     x.strokeStyle = '#7fb3d9'; x.lineWidth = 5;
     for (let i = 0; i < 6; i++) {
@@ -894,14 +912,14 @@ function rasca(n) {
     let pulsado = false, ultimo = null, cuenta = 0, hecho = false;
     const punto = (e) => { const bb = c.getBoundingClientRect(); return [(e.clientX - bb.left) * (W2 / bb.width), (e.clientY - bb.top) * (H2 / bb.height)]; };
     const borrar = (p) => {
-      x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 34 * dpr;
+      x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 18 * dpr;
       x.beginPath(); x.moveTo(...(ultimo || p)); x.lineTo(...p); x.stroke();
-      x.beginPath(); x.arc(p[0], p[1], 17 * dpr, 0, TAU); x.fill();
+      x.beginPath(); x.arc(p[0], p[1], 9 * dpr, 0, TAU); x.fill();
       x.globalCompositeOperation = 'source-over'; ultimo = p;
       if (++cuenta % 6 === 0 && !hecho) {
         const d = x.getImageData(0, 0, W2, H2).data; let vacio = 0, total = 0;
         for (let i = 3; i < d.length; i += 4 * 24) { total++; if (d[i] < 40) vacio++; }
-        if (vacio / total > 0.55) {
+        if (vacio / total > 0.85) {
           hecho = true; c.classList.add('fuera');
           hechos.add(n);
           try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e2) { /* sin almacenamiento */ }
@@ -922,17 +940,26 @@ function cerrarTarjeta() {
 function mostrarPremio(n) {
   juego.hidden = true; premio.hidden = false;
   premio.classList.remove('entra'); void premio.offsetWidth; premio.classList.add('entra');
-  document.getElementById('pMsg').textContent = DIAS[n].msg;
+  document.getElementById('pMsg').hidden = true; // solo el premio, sin mensaje
   document.getElementById('pVale').textContent = DIAS[n].vale;
 }
+// Parejas difícil: 8 parejas y un máximo de intentos; si se acaban, se baraja de nuevo.
+const LIMITE_INTENTOS = 20;
 function parejas(n) {
-  const nombres = ['estrella', 'arbol', 'campana', 'regalo', 'vela', 'copo'], mazo = nombres.concat(nombres);
+  const nombres = ['estrella', 'arbol', 'campana', 'regalo', 'vela', 'copo', 'baston', 'muneco'], mazo = nombres.concat(nombres);
   for (let i = mazo.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; }
-  document.getElementById('jSub').textContent = 'Encuentra las parejas para abrir la puerta.';
+  document.getElementById('jSub').textContent = `Encuentra las 8 parejas en ${LIMITE_INTENTOS} intentos como máximo.`;
   tablero.replaceChildren();
   let vistas = [], movs = 0, pares = 0, bloqueo = false;
   const mMovs = document.getElementById('movs'), mPares = document.getElementById('pares');
-  mMovs.textContent = '0 intentos'; mPares.textContent = '0 de 6 parejas';
+  mMovs.textContent = `0 de ${LIMITE_INTENTOS} intentos`; mPares.textContent = '0 de 8 parejas';
+  const sinIntentos = () => {
+    const f = document.createElement('div'); f.className = 'fallo';
+    const t = document.createElement('p'); t.textContent = 'Se acabaron los intentos. La puerta sigue cerrada… ¡prueba otra vez!';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'reintentar'; b.textContent = 'Volver a intentarlo';
+    b.addEventListener('click', () => parejas(n));
+    f.append(t, b); tablero.replaceChildren(f);
+  };
   mazo.forEach((nombre) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'carta'; b.dataset.n = nombre; b.setAttribute('aria-label', 'Carta boca abajo');
@@ -945,22 +972,23 @@ function parejas(n) {
       b.classList.add('vista'); b.setAttribute('aria-label', nombre);
       vistas.push(b);
       if (vistas.length < 2) return;
-      movs++; mMovs.textContent = movs === 1 ? '1 intento' : `${movs} intentos`;
+      movs++; mMovs.textContent = `${movs} de ${LIMITE_INTENTOS} intentos`;
       const [a, c] = vistas;
       if (a.dataset.n === c.dataset.n) {
         setTimeout(() => { a.classList.replace('vista', 'hecha'); c.classList.replace('vista', 'hecha'); }, 350);
-        vistas = []; pares++; mPares.textContent = `${pares} de 6 parejas`;
-        if (pares === 6) {
+        vistas = []; pares++; mPares.textContent = `${pares} de 8 parejas`;
+        if (pares === 8) {
           hechos.add(n);
           try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
           setTimeout(() => mostrarPremio(n), 1000);
-        }
+        } else if (movs >= LIMITE_INTENTOS) { bloqueo = true; setTimeout(sinIntentos, 900); }
       } else {
         bloqueo = true;
         setTimeout(() => {
           for (const k of [a, c]) { k.classList.remove('vista'); k.classList.add('mal'); k.setAttribute('aria-label', 'Carta boca abajo'); setTimeout(() => k.classList.remove('mal'), 380); }
           vistas = []; bloqueo = false;
-        }, 900);
+          if (movs >= LIMITE_INTENTOS) { bloqueo = true; setTimeout(sinIntentos, 450); }
+        }, 650);
       }
     });
     tablero.append(b);
