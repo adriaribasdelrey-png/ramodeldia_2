@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ramo del día</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#fbf3e4">
+<meta name="theme-color" content="#fff3d6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,800;1,9..144,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&display=swap">
 <style>
-  /* Estilo 3 · Tipográfico (2.ª vuelta): flores de letras en tinta ciruela, mandarina, salmón y oliva sobre papel crema */
-  :root{ --fondo:#fbf3e4;--marca:#f26b38;--fecha:#3d1f4e;--saludo:#6b7f3a;--f-marca:"Fraunces",Georgia,serif;--f-fecha:"Fraunces",Georgia,serif;--f-saludo:"Fraunces",Georgia,serif;--p-marca:800;--p-fecha:italic 400;--p-saludo:italic 400;color-scheme:light }
+  /* Estilo especial · Cómic: tinta negra, colores planos rojo, cian y amarillo, tramas de puntos y onomatopeyas sobre rayos crema */
+  :root{ --fondo:#fff3d6;--marca:#e8363d;--fecha:#1a1423;--saludo:#1d6fa5;--f-marca:"Bangers",Impact,sans-serif;--f-fecha:"Bangers",Impact,sans-serif;--f-saludo:"Bangers",Impact,sans-serif;--p-marca:400;--p-fecha:400;--p-saludo:italic 400;color-scheme:light }
   [hidden]{display:none!important}
   html,body{margin:0;height:100%;background:var(--fondo);color:var(--fecha);overflow:hidden;overscroll-behavior:none;
     -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -33,11 +33,11 @@
 </script>
 </head>
 <body>
-<canvas id="lienzo" aria-label="Animación: un ramo hecho de letras, con rosas en espiral, margaritas de oes y dalias de uves, que nace de letras que salen volando y gira"></canvas>
+<canvas id="lienzo" aria-label="Animación: un ramo de cómic, con flores de tinta y colores planos, que nace de estallidos con onomatopeyas y gira"></canvas>
 <header class="cabecera" id="cab">
   <span class="marca">Ramo del día</span>
   <span class="fecha">Viernes, 4 de diciembre</span>
-  <span class="saludo">Buenos días. Este ramo está hecho de palabras bonitas que pienso de ti.</span>
+  <span class="saludo">Buenos días. ¡Pum! Hoy te llega un ramo de cómic lleno de color.</span>
 </header>
 <main class="solo" id="solo" hidden>
   <h1>Ramo del día</h1>
@@ -87,248 +87,266 @@ window.M = { DPR: 1, S: 1, W: 0, H: 0 };
 
 </script>
 <script>
-// Estilo 3 · Tipográfico (2.ª vuelta): flores hechas de letras, como una imprenta de tipos móviles.
-// Tinta ciruela, mandarina, salmón y oliva sobre papel crema, con un leve fuera de registro.
+// Estilo 8 · Cómic: tinta negra gruesa, colores planos, tramas de puntos y onomatopeyas.
 window.ESTILO = (() => {
   const { TAU, jit, camino, rgba, mezcla } = window.U;
   const M = window.M;
   const C = {
-    papel: '#fbf3e4', ciruela: '#3d1f4e', mandarina: '#f26b38', salmon: '#f7a49a', oliva: '#6b7f3a', crema: '#fffaf0',
+    fondo: '#fff3d6', rayo: '#ffe6a8', tinta: '#1a1423',
+    rojo: '#e8363d', cian: '#27a9e1', amarillo: '#ffcf2e', naranja: '#ff8a1f',
+    verde: '#3fae5a', marron: '#6b3a1f', blanco: '#ffffff', papel: '#bfe6f7',
   };
-  const FAM = '"Fraunces",Georgia,"Times New Roman",serif';
-  const LETRAS = 'BUENOSDIASflorpetaloamor&*';
-  const TINTAS = [C.mandarina, C.ciruela, C.salmon, C.oliva];
-  const fuente = (px, peso = 800, cursiva = false) => `${cursiva ? 'italic ' : ''}${peso} ${Math.max(1, px).toFixed(1)}px ${FAM}`;
+  const BASE = { rojo: C.rojo, cian: C.cian, amarillo: C.amarillo };
+  const ONOS = ['¡POP!', '¡PUM!', '¡ZAS!', '¡BUM!', '¡FLOP!', '¡PAF!'];
+  const FUENTE = (px) => `${px}px Bangers, Impact, "Arial Black", sans-serif`;
+  const tinta = (c, w) => { c.strokeStyle = C.tinta; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; };
 
-  // Carga la fuente y, cuando llega, vuelve a dibujar los sprites (el motor rehace todo al redimensionar).
-  if (document.fonts && document.fonts.load) {
-    Promise.all([fuente(60), fuente(60, 400, true), fuente(60, 400)].map((f) => document.fonts.load(f, 'Oo&*vVrosa')))
-      .then(() => window.dispatchEvent(new Event('resize'))).catch(() => {});
+  // Trama de puntos (semitono) dentro del recorte actual.
+  function trama(c, x0, y0, x1, y1, paso, rad, col) {
+    c.fillStyle = col;
+    let fila = 0;
+    for (let y = y0; y <= y1; y += paso * 0.866, fila++) {
+      for (let x = x0 + (fila % 2 ? paso / 2 : 0); x <= x1; x += paso) { c.beginPath(); c.arc(x, y, rad, 0, TAU); c.fill(); }
+    }
   }
-
-  // Letra centrada ópticamente en (x, y), girada ang.
-  function letra(c, ch, x, y, px, ang, col, peso, cursiva) {
-    c.save(); c.translate(x, y); c.rotate(ang);
-    c.font = fuente(px, peso, cursiva); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-    const m = c.measureText(ch);
-    const dx = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
-    const dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    c.fillStyle = col; c.fillText(ch, dx, dy);
+  // Pétalo en coordenadas giradas: redondo o en punta.
+  function rutaPetalo(c, r0, r1, w, redondo) {
+    c.beginPath(); c.moveTo(r0, 0);
+    if (redondo) {
+      c.bezierCurveTo(r0 + (r1 - r0) * 0.25, -w, r1 + w * 0.15, -w * 0.85, r1, 0);
+      c.bezierCurveTo(r1 + w * 0.15, w * 0.85, r0 + (r1 - r0) * 0.25, w, r0, 0);
+    } else {
+      c.quadraticCurveTo((r0 + r1) * 0.5, -w, r1, 0);
+      c.quadraticCurveTo((r0 + r1) * 0.5, w, r0, 0);
+    }
+    c.closePath();
+  }
+  function petalo(c, ang, r0, r1, w, col, redondo, lw) {
+    c.save(); c.rotate(ang);
+    rutaPetalo(c, r0, r1, w, redondo);
+    c.fillStyle = col; c.fill();
+    c.save(); c.clip();
+    trama(c, r0, w * 0.1, r1 + w, w * 1.1, Math.max(3, lw * 1.5), Math.max(0.8, lw * 0.32), rgba(C.tinta, 0.28));
+    c.restore();
+    tinta(c, lw); rutaPetalo(c, r0, r1, w, redondo); c.stroke();
     c.restore();
   }
-  // Dos pasadas de tinta con el registro un poco movido.
-  function impresa(c, ch, x, y, px, ang, col, col2, peso, cursiva) {
-    const d = px * 0.035;
-    letra(c, ch, x + d, y + d * 0.6, px, ang, rgba(col2, 0.55), peso, cursiva);
-    letra(c, ch, x, y, px, ang, col, peso, cursiva);
+  function centro(c, R, r, col, lw) {
+    c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = col; c.fill();
+    c.save(); c.clip();
+    trama(c, -r, 0, r, r, Math.max(3, lw * 1.4), Math.max(0.8, lw * 0.35), rgba(C.tinta, 0.35));
+    c.restore();
+    tinta(c, lw); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+    // brillo de cómic
+    c.strokeStyle = C.blanco; c.lineWidth = lw * 0.9;
+    c.beginPath(); c.arc(0, 0, r * 0.62, Math.PI * 1.1, Math.PI * 1.55); c.stroke();
+    c.fillStyle = C.blanco; c.beginPath(); c.arc(-r * 0.15, -r * 0.62, lw * 0.55, 0, TAU); c.fill();
   }
+  // Estrella dentada de onomatopeya.
+  function rutaBoom(c, r, puntas, rng) {
+    c.beginPath();
+    for (let i = 0; i < puntas * 2; i++) {
+      const a = i / (puntas * 2) * TAU - Math.PI / 2, rr = i % 2 ? r * (0.58 + rng() * 0.12) : r * (0.92 + rng() * 0.2);
+      if (i) c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    c.closePath();
+  }
+  const rngH = (s) => { let v = s * 9301 + 49297; return () => { v = (v * 9301 + 49297) % 233280; return v / 233280; }; };
 
   return {
-    semilla: 20261204, tipos: ['rosa', 'margarita', 'dalia'], nChispas: 30, burst: 1.0,
+    semilla: 20261204, tipos: ['rojo', 'cian', 'amarillo'], nChispas: 18, burst: 1.0,
 
     pintarFondo(c, W, H, rng) {
-      c.fillStyle = C.papel; c.fillRect(0, 0, W, H);
-      const g = c.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.7);
-      g.addColorStop(0, 'rgba(255,250,240,0.7)'); g.addColorStop(1, 'rgba(242,107,56,0.06)');
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
-      // Texto de fondo, casi invisible, como una página ya impresa.
-      const px = 13 * M.DPR, paso = px * 1.9;
-      c.save(); c.translate(W / 2, H / 2); c.rotate(-0.12);
-      c.font = fuente(px, 400, true); c.fillStyle = rgba(C.ciruela, 0.045);
-      const frase = 'buenos días · flores · luz · ramo del día · ';
-      for (let y = -H; y < H; y += paso) {
-        const off = (rng() * 400) * M.DPR;
-        c.fillText(frase.repeat(8), -W - off, y);
+      c.fillStyle = C.fondo; c.fillRect(0, 0, W, H);
+      // rayos de viñeta
+      const cx = W / 2, cy = H * 0.5, R = Math.hypot(W, H);
+      c.fillStyle = C.rayo;
+      for (let i = 0; i < 28; i += 2) {
+        const a0 = i / 28 * TAU, a1 = (i + 1) / 28 * TAU;
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R); c.lineTo(cx + Math.cos(a1) * R, cy + Math.sin(a1) * R); c.closePath(); c.fill();
       }
-      c.restore();
-      // Grano de papel.
-      for (let i = 0, n = W * H / 420; i < n; i++) {
-        c.fillStyle = rng() < 0.55 ? `rgba(61,31,78,${0.025 + rng() * 0.035})` : `rgba(255,255,255,${0.35 + rng() * 0.3})`;
-        c.fillRect(rng() * W, rng() * H, M.DPR, M.DPR);
+      // trama que se hace más densa hacia los bordes
+      const paso = 9 * M.DPR;
+      let fila = 0;
+      for (let y = 0; y <= H; y += paso * 0.866, fila++) {
+        for (let x = (fila % 2 ? paso / 2 : 0); x <= W; x += paso) {
+          const d = Math.hypot((x - cx) / (W * 0.62), (y - cy) / (H * 0.62));
+          const r = Math.max(0, (d - 0.55)) * 3.2 * M.DPR;
+          if (r < 0.35 * M.DPR) continue;
+          c.fillStyle = rgba(C.naranja, 0.3); c.beginPath(); c.arc(x, y, Math.min(r, paso * 0.42), 0, TAU); c.fill();
+        }
       }
-      // Marcas de corte en las esquinas.
-      const m = 18 * M.DPR, l = 14 * M.DPR;
-      c.strokeStyle = rgba(C.ciruela, 0.28); c.lineWidth = M.DPR;
-      for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) {
-        c.beginPath(); c.moveTo(x - sx * l * 0.4, y); c.lineTo(x + sx * l, y); c.moveTo(x, y - sy * l * 0.4); c.lineTo(x, y + sy * l); c.stroke();
-      }
-      const reg = (x, y) => { c.beginPath(); c.arc(x, y, 5 * M.DPR, 0, TAU); c.moveTo(x - 9 * M.DPR, y); c.lineTo(x + 9 * M.DPR, y); c.moveTo(x, y - 9 * M.DPR); c.lineTo(x, y + 9 * M.DPR); c.stroke(); };
-      reg(W / 2, H - m * 0.9);
+      // marco de viñeta
+      const m = 10 * M.DPR;
+      tinta(c, 4 * M.DPR); c.strokeRect(m, m, W - 2 * m, H - 2 * m);
+      for (let i = 0; i < W * H / 9000; i++) { c.fillStyle = rgba(C.tinta, 0.03 + rng() * 0.03); c.fillRect(rng() * W, rng() * H, M.DPR, M.DPR); }
     },
 
     flor(c, R, tipo, rng) {
-      if (tipo === 'rosa') {
-        // Rosa en espiral: la palabra «rosa» enroscada desde el centro.
-        c.fillStyle = rgba(C.salmon, 0.9); c.beginPath(); c.arc(0, 0, R * 1.02, 0, TAU); c.fill();
-        c.fillStyle = rgba(C.mandarina, 0.18); c.beginPath(); c.arc(R * 0.04, R * 0.03, R * 0.98, 0, TAU); c.fill();
-        const txt = 'rosa·rosa·rosa·rosa·rosa·rosa·rosa·rosa·rosa·rosa·rosa·rosa·';
-        let th = rng() * TAU, r = R * 0.1, i = 0;
-        while (r < R * 0.9 && i < 320) {
-          const ch = txt[i % txt.length], px = Math.max(R * 0.07, r * 0.42);
-          c.font = fuente(px, 800);
-          const w = c.measureText(ch).width;
-          const col = r < R * 0.35 ? C.ciruela : C.mandarina;
-          impresa(c, ch, Math.cos(th) * r, Math.sin(th) * r, px, th + Math.PI / 2, col, C.ciruela, 800);
-          const dth = (w * 1.02) / r;
-          th += dth; r *= Math.exp(Math.log(1.36) * dth / TAU);
-          i++;
-        }
-      } else if (tipo === 'margarita') {
-        // Pétalos: oes en cursiva que apuntan hacia fuera; centro, un «&».
-        const n = 9, a0 = rng() * TAU;
-        for (let k = 0; k < n; k++) {
-          const a = a0 + k / n * TAU;
-          impresa(c, 'O', Math.cos(a) * R * 0.56, Math.sin(a) * R * 0.56, R * 0.95, a + Math.PI / 2, k % 2 ? C.salmon : mezcla(C.salmon, C.mandarina, 0.35), C.mandarina, 800);
-        }
-        c.fillStyle = C.papel; c.beginPath(); c.arc(0, 0, R * 0.3, 0, TAU); c.fill();
-        impresa(c, '&', 0, 0, R * 0.55, jit(rng, 0.3), C.ciruela, C.mandarina, 400, true);
+      const col = BASE[tipo], a0 = rng() * TAU, lw = Math.max(1.6 * M.DPR, R * 0.055);
+      if (tipo === 'rojo') {
+        for (let i = 0; i < 7; i++) petalo(c, a0 + i / 7 * TAU, R * 0.1, R * 0.95, R * 0.4, mezcla(col, '#000000', 0.08), true, lw);
+        for (let i = 0; i < 6; i++) petalo(c, a0 + 0.45 + i / 6 * TAU, R * 0.05, R * 0.66, R * 0.3, mezcla(col, '#ffffff', 0.18), true, lw);
+        centro(c, R, R * 0.24, C.amarillo, lw);
+      } else if (tipo === 'cian') {
+        for (let i = 0; i < 12; i++) petalo(c, a0 + i / 12 * TAU, R * 0.12, R * (0.92 + jit(rng, 0.08)), R * 0.17, i % 2 ? col : mezcla(col, '#ffffff', 0.25), false, lw);
+        centro(c, R, R * 0.27, C.naranja, lw);
       } else {
-        // Dalia: coronas de uves, de fuera adentro.
-        const capas = [[15, 0.78, 0.5, C.mandarina], [11, 0.55, 0.42, C.salmon], [7, 0.32, 0.34, C.ciruela]];
-        const a0 = rng() * TAU;
-        capas.forEach(([n, d, s, col], j) => {
-          for (let k = 0; k < n; k++) {
-            const a = a0 + (k + j * 0.5) / n * TAU;
-            impresa(c, 'V', Math.cos(a) * R * d, Math.sin(a) * R * d, R * s, a - Math.PI / 2, col, j === 2 ? C.mandarina : C.ciruela, 800);
-          }
-        });
-        impresa(c, '*', 0, 0, R * 0.42, rng() * TAU, C.mandarina, C.ciruela, 800);
+        for (let i = 0; i < 10; i++) petalo(c, a0 + i / 10 * TAU, R * 0.15, R * 0.96, R * 0.27, col, true, lw);
+        centro(c, R, R * 0.33, C.marron, lw);
+        c.fillStyle = rgba(C.amarillo, 0.9);
+        for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; c.beginPath(); c.arc(Math.cos(a) * R * 0.2, Math.sin(a) * R * 0.2, lw * 0.45, 0, TAU); c.fill(); }
       }
     },
     reverso(c, R, tipo, rng) {
-      c.fillStyle = tipo === 'dalia' ? mezcla(C.mandarina, C.ciruela, 0.2) : mezcla(C.salmon, C.mandarina, 0.3);
-      c.beginPath(); c.arc(0, 0, R * 0.85, 0, TAU); c.fill();
-      c.fillStyle = rgba(C.ciruela, 0.18); c.beginPath(); c.arc(R * 0.05, R * 0.05, R * 0.8, 0, TAU); c.fill();
-      const a0 = rng() * TAU;
-      for (let k = 0; k < 6; k++) {
-        const a = a0 + k / 6 * TAU;
-        impresa(c, 'v', Math.cos(a) * R * 0.38, Math.sin(a) * R * 0.38, R * 0.45, a - Math.PI / 2, C.oliva, C.ciruela, 800);
-      }
-      c.fillStyle = C.oliva; c.beginPath(); c.arc(0, 0, R * 0.14, 0, TAU); c.fill();
+      const col = mezcla(BASE[tipo], '#000000', 0.22), a0 = rng() * TAU, lw = Math.max(1.6 * M.DPR, R * 0.055);
+      for (let i = 0; i < 8; i++) petalo(c, a0 + i / 8 * TAU, R * 0.08, R * 0.92, R * 0.36, col, tipo !== 'cian', lw);
+      for (let i = 0; i < 5; i++) petalo(c, a0 + 0.3 + i / 5 * TAU, R * 0.02, R * 0.58, R * 0.17, C.verde, false, lw);
+      c.beginPath(); c.arc(0, 0, R * 0.1, 0, TAU); c.fillStyle = C.verde; c.fill(); tinta(c, lw); c.stroke();
     },
     rama(c, L, rng, brotes) {
-      c.lineCap = 'round';
-      c.strokeStyle = C.oliva; c.lineWidth = L * 0.022;
-      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5, -L * 0.05, L, 0); c.stroke();
+      const lw = Math.max(1.4 * M.DPR, L * 0.016);
+      const tallo = () => { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5, -L * 0.05, L, 0); };
+      tinta(c, L * 0.035 + lw); tallo(); c.stroke();
+      c.strokeStyle = C.verde; c.lineWidth = L * 0.035; tallo(); c.stroke();
       let lado = 1;
-      for (let x = L * 0.16; x < L * 0.95; x += L * 0.13) {
-        const y = -L * 0.025 * Math.sin(Math.PI * x / L), ln = L * (0.26 - 0.09 * x / L), w = ln * 0.26;
-        c.save(); c.translate(x, y); c.rotate(lado * (0.75 + jit(rng, 0.25)));
-        const hojaP = () => { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(ln * 0.45, -w * 1.5, ln, 0); c.quadraticCurveTo(ln * 0.45, w * 1.5, 0, 0); };
-        c.save(); c.translate(ln * 0.035, ln * 0.025); hojaP(); c.fillStyle = rgba(C.ciruela, 0.35); c.fill(); c.restore();
-        hojaP(); c.fillStyle = C.oliva; c.fill();
-        // Nervio escrito: «hoja» en letra pequeñita.
-        const px = Math.max(5 * M.DPR, w * 0.75);
-        c.font = fuente(px, 400, true); c.fillStyle = rgba(C.crema, 0.9); c.textBaseline = 'middle';
-        c.fillText('hoja', ln * 0.2, 0);
+      for (let x = L * 0.16; x < L * 0.95; x += L * 0.15) {
+        const ln = L * (0.26 - 0.09 * x / L);
+        c.save(); c.translate(x, -L * 0.025 * Math.sin(Math.PI * x / L)); c.rotate(lado * (0.75 + jit(rng, 0.2)));
+        const ruta = () => { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(ln * 0.5, -ln * 0.32, ln, 0); c.quadraticCurveTo(ln * 0.5, ln * 0.32, 0, 0); c.closePath(); };
+        ruta(); c.fillStyle = lado > 0 ? C.verde : mezcla(C.verde, '#ffffff', 0.2); c.fill();
+        c.save(); ruta(); c.clip(); trama(c, 0, 0, ln, ln * 0.35, Math.max(3, lw * 1.6), Math.max(0.7, lw * 0.35), rgba(C.tinta, 0.3)); c.restore();
+        tinta(c, lw); ruta(); c.stroke();
+        c.beginPath(); c.moveTo(ln * 0.12, 0); c.lineTo(ln * 0.8, 0); c.lineWidth = lw * 0.6; c.stroke();
         c.restore();
         lado = -lado;
       }
       if (brotes) for (let b = 0; b < 4; b++) {
-        const bx = L * (0.78 + b * 0.07), by = jit(rng, L * 0.14);
-        impresa(c, '*', bx, by, L * 0.13, rng() * TAU, b % 2 ? C.mandarina : C.ciruela, C.salmon, 800);
+        const x = L * (0.8 + b * 0.06), y = jit(rng, L * 0.14), r = L * 0.045;
+        c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = b % 2 ? C.rojo : C.amarillo; c.fill(); tinta(c, lw); c.stroke();
+        c.fillStyle = C.blanco; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, TAU); c.fill();
       }
     },
     lazo(c, R) {
+      const lw = Math.max(1.6 * M.DPR, R * 0.07);
       for (const s of [-1, 1]) {
         c.save(); c.scale(s, 1);
-        const bucle = () => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(R * 0.5, -R * 0.62, R * 1.08, -R * 0.32, R * 0.96, R * 0.05); c.bezierCurveTo(R * 0.86, R * 0.4, R * 0.35, R * 0.25, 0, 0); };
-        c.save(); c.translate(R * 0.06, R * 0.04); bucle(); c.fillStyle = rgba(C.ciruela, 0.5); c.fill(); c.restore();
-        bucle(); c.fillStyle = C.mandarina; c.fill();
-        c.strokeStyle = C.ciruela; c.lineWidth = R * 0.045; c.lineJoin = 'round'; bucle(); c.stroke();
-        c.strokeStyle = C.mandarina; c.lineWidth = R * 0.16; c.lineCap = 'butt';
-        c.beginPath(); c.moveTo(R * 0.05, R * 0.1); c.quadraticCurveTo(R * 0.25, R * 0.6, R * 0.42, R * 0.98); c.stroke();
+        const cola = () => { c.beginPath(); c.moveTo(R * 0.06, R * 0.08); c.lineTo(R * 0.42, R * 0.98); c.lineTo(R * 0.28, R * 0.84); c.lineTo(R * 0.16, R * 1.0); c.lineTo(-R * 0.02, R * 0.12); c.closePath(); };
+        cola(); c.fillStyle = mezcla(C.rojo, '#000000', 0.15); c.fill(); tinta(c, lw); c.stroke();
+        const ala = () => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(R * 0.5, -R * 0.62, R * 1.05, -R * 0.3, R * 0.95, R * 0.05); c.bezierCurveTo(R * 0.85, R * 0.42, R * 0.35, R * 0.25, 0, 0); c.closePath(); };
+        ala(); c.fillStyle = C.rojo; c.fill();
+        c.save(); ala(); c.clip(); trama(c, 0, R * 0.05, R * 1.1, R * 0.45, Math.max(3, lw * 1.5), Math.max(0.8, lw * 0.32), rgba(C.tinta, 0.3)); c.restore();
+        tinta(c, lw); ala(); c.stroke();
+        c.strokeStyle = C.blanco; c.lineWidth = lw * 0.8; c.beginPath(); c.moveTo(R * 0.3, -R * 0.22); c.quadraticCurveTo(R * 0.55, -R * 0.38, R * 0.75, -R * 0.25); c.stroke();
         c.restore();
       }
-      c.fillStyle = C.ciruela; c.beginPath(); c.arc(0, 0, R * 0.17, 0, TAU); c.fill();
-      letra(c, '&', 0, 0, R * 0.24, 0, C.crema, 400, true);
+      c.beginPath(); c.arc(0, 0, R * 0.17, 0, TAU); c.fillStyle = C.amarillo; c.fill(); tinta(c, lw); c.stroke();
     },
     tallo(ctx, pts) {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = C.oliva; ctx.lineWidth = 2.4 * M.DPR;
-      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const p of pts) ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.strokeStyle = C.tinta; ctx.lineWidth = 5.4 * M.DPR;
+      camino(ctx, pts.map((p) => [p.x, p.y]), false); ctx.stroke();
+      ctx.strokeStyle = C.verde; ctx.lineWidth = 2.8 * M.DPR;
+      camino(ctx, pts.map((p) => [p.x, p.y]), false); ctx.stroke();
     },
     conoInterior(ctx, hull) {
-      ctx.fillStyle = mezcla(C.salmon, C.ciruela, 0.28);
-      camino(ctx, hull.map((p) => [p.x, p.y])); ctx.fill();
+      ctx.fillStyle = mezcla(C.papel, C.cian, 0.45); camino(ctx, hull.map((p) => [p.x, p.y])); ctx.fill();
+      tinta(ctx, 3 * M.DPR); ctx.stroke();
     },
     conoFrente(ctx, arc, barc, cono) {
       const forma = arc.map((p) => [p.x, p.y]).concat(barc.slice().reverse().map((p) => [p.x, p.y]));
-      ctx.save();
-      camino(ctx, forma.map(([x, y]) => [x + 4 * M.DPR, y + 3 * M.DPR])); ctx.fillStyle = rgba(C.mandarina, 0.5); ctx.fill();
-      camino(ctx, forma); ctx.fillStyle = C.crema; ctx.fill();
-      ctx.clip();
-      // Columnas de «texto» de periódico.
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      for (const [x, y] of forma) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      const paso = 6.5 * M.DPR;
-      ctx.strokeStyle = rgba(C.ciruela, 0.32); ctx.lineWidth = 2.2 * M.DPR; ctx.lineCap = 'butt';
-      let fila = 0;
-      for (let y = y0 + paso; y < y1; y += paso, fila++) {
-        if (fila % 9 === 4) continue;
-        ctx.setLineDash([(14 + (fila * 7) % 23) * M.DPR, 3 * M.DPR, (9 + (fila * 5) % 17) * M.DPR, 3 * M.DPR]);
-        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-      }
-      ctx.setLineDash([]);
-      for (let k = 0; k < 12; k++) {
-        const i = Math.round(((k / 12) * TAU + 0.15) % TAU / TAU * cono.N) % cono.N, a = cono.top[i], b = cono.bot[i];
-        if (a.z < 0.02) continue;
-        ctx.strokeStyle = rgba(C.mandarina, 0.5); ctx.lineWidth = 1.2 * M.DPR;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
+      ctx.fillStyle = C.papel; camino(ctx, forma); ctx.fill();
+      ctx.save(); camino(ctx, forma); ctx.clip();
+      const xs = arc.map((p) => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
+      const ys = forma.map((p) => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      // sombra en trama a la derecha
+      ctx.save(); ctx.beginPath(); ctx.rect(x0 + (x1 - x0) * 0.58, y0, x1 - x0, y1 - y0); ctx.clip();
+      trama(ctx, x0, y0, x1, y1, 7 * M.DPR, 1.7 * M.DPR, rgba(C.cian, 0.55));
       ctx.restore();
-      ctx.strokeStyle = C.ciruela; ctx.lineWidth = 1.6 * M.DPR;
-      camino(ctx, arc.map((p) => [p.x, p.y]), false); ctx.stroke();
+      // pliegues
+      const N = cono.N, paso = Math.round(N / 14);
+      tinta(ctx, 1.8 * M.DPR);
+      for (let i = 0; i < N; i += paso) {
+        const a = cono.top[i], b = cono.bot[i];
+        if (a.z < 0.05) continue;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x + (a.x - b.x) * 0.25, b.y + (a.y - b.y) * 0.25); ctx.stroke();
+      }
+      // brillo
+      ctx.strokeStyle = C.blanco; ctx.lineWidth = 4 * M.DPR;
+      ctx.beginPath(); ctx.moveTo(x0 + (x1 - x0) * 0.2, y0 + (y1 - y0) * 0.25); ctx.lineTo(x0 + (x1 - x0) * 0.32, y0 + (y1 - y0) * 0.6); ctx.stroke();
+      ctx.restore();
+      tinta(ctx, 3.4 * M.DPR); camino(ctx, forma); ctx.stroke();
     },
     cinta(ctx, tramos, bw) {
       ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
       for (const tr of tramos) {
-        ctx.strokeStyle = C.mandarina; ctx.lineWidth = bw * tr[0].k;
-        camino(ctx, tr.map((p) => [p.x, p.y]), false); ctx.stroke();
-        ctx.strokeStyle = C.ciruela; ctx.lineWidth = 1.2 * M.DPR;
-        camino(ctx, tr.map((p) => [p.x, p.y - bw * 0.32 * p.k]), false); ctx.stroke();
-        camino(ctx, tr.map((p) => [p.x, p.y + bw * 0.32 * p.k]), false); ctx.stroke();
+        const pts = tr.map((p) => [p.x, p.y]);
+        ctx.strokeStyle = C.tinta; ctx.lineWidth = bw * tr[0].k + 4 * M.DPR; camino(ctx, pts, false); ctx.stroke();
+        ctx.strokeStyle = C.rojo; ctx.lineWidth = bw * tr[0].k; camino(ctx, pts, false); ctx.stroke();
+        ctx.strokeStyle = rgba(C.blanco, 0.6); ctx.lineWidth = bw * tr[0].k * 0.18;
+        ctx.save(); ctx.translate(0, -bw * tr[0].k * 0.22); camino(ctx, pts, false); ctx.stroke(); ctx.restore();
       }
     },
     cohete(ctx, pos, estela, t, fi) {
-      ctx.font = fuente(9 * M.DPR, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      // líneas de velocidad
+      tinta(ctx, 2 * M.DPR);
       estela.forEach((q, k) => {
-        ctx.fillStyle = rgba(TINTAS[(fi + k) % 3], 0.75 - k * 0.09);
-        ctx.fillText(LETRAS[(fi * 3 + k) % LETRAS.length], q.x, q.y + k * 2 * M.DPR);
+        if (k % 2) return;
+        ctx.globalAlpha = 0.85 - k * 0.1;
+        for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(q.x + s * 5 * M.DPR, q.y); ctx.lineTo(q.x + s * 5 * M.DPR, q.y + 9 * M.DPR); ctx.stroke(); }
       });
-      ctx.save(); ctx.translate(pos.x, pos.y); ctx.rotate(Math.sin(t * 9 + fi) * 0.25);
-      ctx.font = fuente(19 * M.DPR, 800); ctx.fillStyle = C.ciruela;
-      ctx.fillText(LETRAS[fi % 10], 0, 0);
-      ctx.restore();
+      ctx.globalAlpha = 1;
+      const r = 5.5 * M.DPR, col = [C.rojo, C.cian, C.amarillo][fi % 3];
+      ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, TAU); ctx.fillStyle = col; ctx.fill(); tinta(ctx, 2.2 * M.DPR); ctx.stroke();
+      ctx.fillStyle = C.blanco; ctx.beginPath(); ctx.arc(pos.x - r * 0.35, pos.y - r * 0.35, r * 0.28, 0, TAU); ctx.fill();
     },
     estallido(ctx, x, y, R, tau, chispas) {
-      if (tau < 0.4) {
-        const u = tau / 0.4;
-        ctx.strokeStyle = rgba(C.mandarina, 0.5 * (1 - u)); ctx.lineWidth = 2 * M.DPR;
-        ctx.beginPath(); ctx.arc(x, y, R * (0.4 + 1.3 * u), 0, TAU); ctx.stroke();
-      }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = fuente(12 * M.DPR, 800);
-      for (const [a, d, life, h, h2] of chispas) {
-        const L = life * 1.4; if (tau > L) continue;
-        const age = tau / L, e = 1 - Math.exp(-4 * tau);
-        const px = x + Math.cos(a) * R * d * 1.4 * e, py = y + Math.sin(a) * R * d * 1.4 * e + R * 0.5 * tau * tau;
-        const s = (0.6 + h2 * 0.9) * (1 - age * 0.4);
-        ctx.save(); ctx.translate(px, py); ctx.rotate(a + tau * (h2 - 0.5) * 6); ctx.scale(s, s);
-        ctx.fillStyle = rgba(TINTAS[Math.floor(h * TINTAS.length)], 0.9 * (1 - age));
-        ctx.fillText(LETRAS[Math.floor(h2 * LETRAS.length)], 0, 0);
+      const h = chispas[0][3], rng = rngH(Math.floor(h * 1000) + 7);
+      // globo «¡POP!»
+      if (tau < 0.75) {
+        const u = tau / 0.75, s = u < 0.25 ? window.U.backOut(u / 0.25) : 1;
+        const a = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(jit(rng, 0.5)); ctx.scale(s, s); ctx.globalAlpha = a;
+        rutaBoom(ctx, R * 1.05, 11, rng);
+        ctx.fillStyle = h < 0.5 ? C.amarillo : C.blanco; ctx.fill();
+        tinta(ctx, 3 * M.DPR); ctx.stroke();
+        ctx.font = FUENTE(Math.round(R * 0.62)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const txt = ONOS[Math.floor(h * ONOS.length)];
+        ctx.lineWidth = 4 * M.DPR; ctx.strokeStyle = C.tinta; ctx.strokeText(txt, 0, R * 0.04);
+        ctx.fillStyle = h < 0.5 ? C.rojo : C.cian; ctx.fillText(txt, 0, R * 0.04);
         ctx.restore();
       }
+      // rayas de acción y estrellitas
+      for (const [a, d, life, hh, h2] of chispas) {
+        const L = life * 1.1; if (tau > L) continue;
+        const e = 1 - Math.exp(-5 * tau), al = tau / L < 0.6 ? 1 : (1 - tau / L) / 0.4;
+        const r0 = R * (0.9 + d * 0.5 * e), r1 = r0 + R * 0.25 * (1 - e * 0.6);
+        ctx.globalAlpha = al;
+        if (h2 < 0.55) {
+          tinta(ctx, 2.4 * M.DPR);
+          ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); ctx.stroke();
+        } else {
+          ctx.save(); ctx.translate(x + Math.cos(a) * r1, y + Math.sin(a) * r1 + R * 0.3 * tau * tau); ctx.rotate(tau * 5 + hh * 6);
+          const s = (5 + hh * 4) * M.DPR;
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) { const b = i / 10 * TAU - Math.PI / 2, rr = i % 2 ? s * 0.45 : s; if (i) ctx.lineTo(Math.cos(b) * rr, Math.sin(b) * rr); else ctx.moveTo(Math.cos(b) * rr, Math.sin(b) * rr); }
+          ctx.closePath(); ctx.fillStyle = [C.amarillo, C.rojo, C.cian][Math.floor(hh * 3)]; ctx.fill(); tinta(ctx, 1.6 * M.DPR); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1;
     },
     ambiente(ctx, x, y, R, tau, k) {
-      const e = 1 - Math.exp(-3 * tau);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = fuente(11 * M.DPR, 800);
-      for (let j = 0; j < 10; j++) {
-        const a = j / 10 * TAU + k;
-        ctx.fillStyle = rgba(TINTAS[(j + k) % 3], 0.55 * (1 - tau / 1.8));
-        ctx.fillText(j % 2 ? '*' : LETRAS[(j + k * 3) % LETRAS.length], x + Math.cos(a) * R * 1.4 * e, y + Math.sin(a) * R * 1.4 * e + R * 0.4 * tau * tau);
-      }
+      const u = tau / 1.8, s = u < 0.15 ? window.U.backOut(u / 0.15) : 1, a = u < 0.7 ? 1 : (1 - u) / 0.3;
+      const rng = rngH(k + 3);
+      ctx.save(); ctx.translate(x, y - R * 0.6 * u); ctx.rotate(jit(rng, 0.6)); ctx.scale(s, s); ctx.globalAlpha = a;
+      rutaBoom(ctx, R * 1.1, 9, rng);
+      ctx.fillStyle = k % 2 ? C.cian : C.amarillo; ctx.fill(); tinta(ctx, 2.6 * M.DPR); ctx.stroke();
+      ctx.font = FUENTE(Math.round(R * 0.55)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const txt = ['¡WOW!', '¡TOMA!', '¡OLÉ!', '¡HALA!'][k % 4];
+      ctx.lineWidth = 3.5 * M.DPR; ctx.strokeStyle = C.tinta; ctx.strokeText(txt, 0, R * 0.04);
+      ctx.fillStyle = k % 2 ? C.amarillo : C.rojo; ctx.fillText(txt, 0, R * 0.04);
+      ctx.restore();
     },
   };
 })();
@@ -632,7 +650,7 @@ setTimeout(() => cab.classList.add('on'), 250);
 
 </script>
 <!-- Galería «Ramos» -->
-<script>window.GALERIA_TEMA = { modo: 'papel', fondo: '#fbf3e4', fondo2: '#f4e6cf', texto: '#3d1f4e', acento: '#f26b38', suave: '#6b7f3a', borde: '#d9b9a4', celda: '#f5e8d3', fTitulo: '"Fraunces",Georgia,serif', fTexto: '"Fraunces",Georgia,serif', tamTitulo: '42px', tamTexto: '18px' };</script>
+<script>window.GALERIA_TEMA = { modo: 'papel', fondo: '#fff3d6', fondo2: '#ffe6a8', texto: '#1a1423', acento: '#e8363d', suave: '#27a9e1', borde: '#1a1423', celda: '#fff8e6', fTitulo: '"Bangers",Impact,sans-serif', fTexto: '"Bangers",Impact,sans-serif', tamTitulo: '46px', tamTexto: '20px' };</script>
 <script src="../dias.js"></script>
 <script src="../galeria.js"></script>
 </body>

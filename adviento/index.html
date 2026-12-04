@@ -92,6 +92,16 @@
     box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(80,50,20,.18)}
   #labCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   #labPie.mal{color:#b3263a}
+  .simon{position:relative;aspect-ratio:1/1.05;border-radius:12px;overflow:hidden;
+    background:radial-gradient(circle at 50% 30%,#1c2c55,#0c1530);box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
+  .simon .arbol{position:absolute;left:8%;top:6%;width:84%;height:88%}
+  .luz{position:absolute;width:23%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:0;padding:0;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 45%,#000));
+    opacity:.42;box-shadow:inset 0 -4px 8px rgba(0,0,0,.35),0 0 0 2px rgba(0,0,0,.25);transition:opacity .12s,box-shadow .12s,transform .12s}
+  .luz.on{opacity:1;transform:translate(-50%,-50%) scale(1.12);box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 0 22px 6px var(--c),0 0 0 2px #fff8}
+  .luz:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  #simonPie{align-items:center}
+  #simonPie.mal #simonRonda{color:#b3263a}
   .premio{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
   .premio .msg{margin:0;font:italic 400 20px/1.55 var(--f);color:var(--tinta);max-width:30ch}
   .vale{position:relative;width:100%;max-width:290px;padding:18px 22px 20px;color:var(--burdeos);text-align:center;
@@ -184,6 +194,19 @@
         <canvas id="circCv" aria-label="Circuito dorado: rasca el camino desde la salida hasta la meta sin tocar los bordes"></canvas>
       </div>
       <p class="rasca-pie" id="circPie" hidden aria-live="polite">Empieza en la salida y no levantes el dedo</p>
+      <div class="simon" id="simon" hidden>
+        <svg class="arbol" viewBox="0 0 200 220" aria-hidden="true">
+          <polygon points="100,18 160,96 132,96 180,160 22,160 68,96 40,96" fill="#2f6b4a"/>
+          <polygon points="100,18 160,96 132,96 180,160 100,160" fill="#245a3d"/>
+          <rect x="88" y="160" width="24" height="30" rx="3" fill="#6b4630"/>
+          <polygon points="100,2 105,14 118,14 108,22 112,34 100,27 88,34 92,22 82,14 95,14" fill="#d4af37"/>
+        </svg>
+        <button class="luz" type="button" data-i="0" aria-label="Luz dorada" style="--c:#ffcf4a;left:50%;top:32%"></button>
+        <button class="luz" type="button" data-i="1" aria-label="Luz roja" style="--c:#e8364b;left:30%;top:58%"></button>
+        <button class="luz" type="button" data-i="2" aria-label="Luz azul" style="--c:#3fa6ff;left:70%;top:58%"></button>
+        <button class="luz" type="button" data-i="3" aria-label="Luz verde" style="--c:#5fe08a;left:50%;top:70%"></button>
+      </div>
+      <div class="t-pie" id="simonPie" hidden aria-live="polite"><span id="simonRonda">Ronda 0 de 8</span><button class="reintentar" id="simonEmpezar" type="button">Empezar</button></div>
       <div class="lab" id="lab" hidden><canvas id="labCv" aria-label="Laberinto: lleva la estrella hasta el regalo"></canvas></div>
       <div class="t-pie" id="labPie" hidden aria-live="polite"><span id="labTiempo">60 s</span><span id="labEstado">Lleva la estrella al regalo</span></div>
     </div>
@@ -214,6 +237,7 @@ const DIAS = {
   1: { juego: 'parejas',
        vale: 'un chocolate caliente, cuando tú quieras.' },
   3: { juego: 'laberinto', vale: 'un masaje de 20 minutos.' },
+  4: { juego: 'simon', vale: 'una cena que te preparo yo.' },
   2: { juego: 'circuito',
        vale: 'ver la película que tú escojas.' },
 };
@@ -901,9 +925,54 @@ function abrirTarjeta(k) {
   if (hechos.has(k.n)) return mostrarPremio(k.n);
   juego.hidden = false; premio.hidden = true;
   const tipo = DIAS[k.n].juego;
-  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'] };
+  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon }[tipo] || parejas)(k.n);
+}
+
+/* ---------- Juego: Simón con las luces del árbol (hay que llegar a la ronda 8) ---------- */
+function simon(n) {
+  const RONDAS = 8;
+  document.getElementById('jSub').textContent = `Mira el orden en que se encienden las luces del árbol y repítelo. Hay que llegar a la ronda ${RONDAS}.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('simon'), pie = document.getElementById('simonPie');
+  const rondaEl = document.getElementById('simonRonda'), viejoBtn = document.getElementById('simonEmpezar');
+  const btn = viejoBtn.cloneNode(true); viejoBtn.replaceWith(btn);
+  const luces = [...caja.querySelectorAll('.luz')].map((l) => { const c = l.cloneNode(true); l.replaceWith(c); return c; });
+  let sec = [], paso = 0, turno = false, timers = [];
+  const esperar = (f, ms) => timers.push(setTimeout(f, ms));
+  pararJuego = () => { timers.forEach(clearTimeout); timers = []; pararJuego = null; };
+  const encender = (i, ms) => { luces[i].classList.add('on'); esperar(() => luces[i].classList.remove('on'), ms); };
+  btn.hidden = false; btn.textContent = 'Empezar'; rondaEl.textContent = `Ronda 0 de ${RONDAS}`; pie.classList.remove('mal');
+  function siguiente() {
+    sec.push(Math.floor(Math.random() * 4));
+    rondaEl.textContent = `Ronda ${sec.length} de ${RONDAS}`;
+    const vel = Math.max(280, 620 - sec.length * 45);
+    turno = false;
+    sec.forEach((i, k) => esperar(() => encender(i, vel * 0.7), 500 + k * vel));
+    esperar(() => { turno = true; paso = 0; }, 500 + sec.length * vel);
+  }
+  btn.addEventListener('click', () => { btn.hidden = true; sec = []; pie.classList.remove('mal'); siguiente(); });
+  luces.forEach((l, i) => l.addEventListener('click', () => {
+    if (!turno) return;
+    encender(i, 200);
+    if (i !== sec[paso]) {
+      turno = false; pie.classList.add('mal');
+      rondaEl.textContent = `¡Fallaste en la ronda ${sec.length}!`;
+      btn.textContent = 'Volver a empezar'; btn.hidden = false;
+      return;
+    }
+    paso++;
+    if (paso === sec.length) {
+      turno = false;
+      if (sec.length >= RONDAS) {
+        rondaEl.textContent = '¡Lo has conseguido!';
+        hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+        luces.forEach((x, k) => esperar(() => encender(k, 600), k * 120));
+        esperar(() => mostrarPremio(n), 1200);
+      } else esperar(siguiente, 700);
+    }
+  }));
 }
 let pararJuego = null;
 
