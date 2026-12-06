@@ -121,6 +121,17 @@
   .sopa-lista li.ok{text-decoration:line-through;opacity:.45}
   #sopaPie .t-pie{margin-top:10px}
   #sopaPie.mal #sopaTiempo{color:#b3263a}
+  .puzle{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;
+    background:repeating-linear-gradient(45deg,#f3e3c3 0 8px,#ead5ad 8px 16px);
+    box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
+  .pieza{position:absolute;width:33.334%;height:33.334%;border:0;padding:0;background-size:300% 300%;cursor:pointer;
+    transition:left .14s ease,top .14s ease,box-shadow .3s;box-shadow:inset 0 0 0 1px rgba(255,245,220,.55)}
+  .pieza:focus-visible{outline:2px solid #ffd27a;outline-offset:-3px}
+  .puzle.listo .pieza{box-shadow:none;cursor:default}
+  .puzle .fallo{position:absolute;inset:0;justify-content:center;background:rgba(251,245,234,.95);z-index:2}
+  #puzlePie{align-items:center}
+  #puzlePie.mal #puzleMovs{color:#b3263a}
+  .puzle-ref{width:46px;height:46px;border-radius:6px;box-shadow:0 0 0 1px rgba(184,144,42,.6)}
   .premio{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
   .premio .msg{margin:0;font:italic 400 20px/1.55 var(--f);color:var(--tinta);max-width:30ch}
   .vale{position:relative;width:100%;max-width:290px;padding:18px 22px 20px;color:var(--burdeos);text-align:center;
@@ -236,6 +247,8 @@
       <div class="sopa" id="sopa" hidden aria-label="Sopa de letras navideña"></div>
       <div id="sopaPie" hidden aria-live="polite"><ul class="sopa-lista" id="sopaLista"></ul>
         <div class="t-pie"><span id="sopaTiempo">120 s</span><span id="sopaEstado">0 de 7 palabras</span></div></div>
+      <div class="puzle" id="puzle" hidden aria-label="Puzle deslizante: recompón la imagen navideña"></div>
+      <div class="t-pie" id="puzlePie" hidden aria-live="polite"><span id="puzleMovs">0 de 120 movimientos</span><img class="puzle-ref" id="puzleRef" alt="Imagen que hay que formar"></div>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -269,6 +282,7 @@ const DIAS = {
        vale: 'ver la película que tú escojas.' },
   5: { juego: 'atrapa', vale: 'un taller de cerámica juntos.' },
   6: { juego: 'sopa', vale: 'una tarde de mercadillo navideño juntos.' },
+  7: { juego: 'puzle', vale: 'una tarde de patinaje sobre hielo juntos.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -954,9 +968,112 @@ function abrirTarjeta(k) {
   if (hechos.has(k.n)) return mostrarPremio(k.n);
   juego.hidden = false; premio.hidden = true;
   const tipo = DIAS[k.n].juego;
-  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'] };
+  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle }[tipo] || parejas)(k.n);
+}
+
+/* ---------- Juego: puzle deslizante de 3×3 (máximo 120 movimientos) ---------- */
+let IMG_PUZLE = '';
+function imagenPuzle() {
+  if (IMG_PUZLE) return IMG_PUZLE;
+  const S = 600, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), r = rngF(77);
+  const cielo = x.createLinearGradient(0, 0, 0, S); cielo.addColorStop(0, '#16224a'); cielo.addColorStop(1, '#41578f');
+  x.fillStyle = cielo; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(255,248,225,${0.4 + r() * 0.6})`; x.beginPath(); x.arc(r() * S, r() * S * 0.7, 0.8 + r() * 2, 0, TAU); x.fill(); }
+  // luna
+  const lu = x.createRadialGradient(105, 105, 10, 105, 105, 120); lu.addColorStop(0, 'rgba(255,240,200,.45)'); lu.addColorStop(1, 'rgba(255,240,200,0)');
+  x.fillStyle = lu; x.fillRect(0, 0, 260, 260);
+  x.fillStyle = '#fff3d0'; x.beginPath(); x.arc(105, 105, 48, 0, TAU); x.fill();
+  x.fillStyle = '#16224a'; x.beginPath(); x.arc(127, 92, 44, 0, TAU); x.fill();
+  // colinas de nieve
+  x.fillStyle = '#cfdcef'; x.beginPath(); x.moveTo(0, 430); x.quadraticCurveTo(160, 360, 330, 420); x.quadraticCurveTo(470, 460, 600, 390); x.lineTo(600, 600); x.lineTo(0, 600); x.fill();
+  x.fillStyle = '#f4f8fd'; x.beginPath(); x.moveTo(0, 500); x.quadraticCurveTo(200, 455, 380, 505); x.quadraticCurveTo(500, 535, 600, 490); x.lineTo(600, 600); x.lineTo(0, 600); x.fill();
+  // casita a la izquierda
+  x.fillStyle = '#7a1f2e'; x.fillRect(40, 380, 120, 95);
+  x.fillStyle = '#f4f8fd'; x.beginPath(); x.moveTo(25, 385); x.lineTo(100, 315); x.lineTo(175, 385); x.fill();
+  x.fillStyle = '#ffd27a'; x.fillRect(62, 405, 30, 28); x.fillRect(110, 420, 28, 55);
+  // árbol
+  const capas = [[300, 120, 92, 240], [300, 195, 128, 330], [300, 280, 160, 430]];
+  for (const [cx, top, ancho, base] of capas) {
+    x.fillStyle = '#2f6b4a'; x.beginPath(); x.moveTo(cx, top); x.lineTo(cx + ancho, base); x.lineTo(cx - ancho, base); x.fill();
+    x.fillStyle = '#245a3d'; x.beginPath(); x.moveTo(cx, top); x.lineTo(cx + ancho, base); x.lineTo(cx, base); x.fill();
+  }
+  x.fillStyle = '#6b4630'; x.fillRect(282, 430, 36, 48);
+  // guirnaldas y bolas
+  x.strokeStyle = '#f0d77a'; x.lineWidth = 4;
+  for (const [y0, w] of [[225, 70], [315, 105], [400, 135]]) { x.beginPath(); x.moveTo(300 - w, y0 - 10); x.quadraticCurveTo(300, y0 + 25, 300 + w, y0 - 18); x.stroke(); }
+  const bolas = [[268, 205, '#e8364b'], [330, 228, '#3fa6ff'], [250, 300, '#ffcf4a'], [345, 318, '#e8364b'], [292, 268, '#f3e3c3'],
+    [220, 388, '#3fa6ff'], [300, 375, '#e8364b'], [380, 392, '#ffcf4a'], [262, 345, '#5fe08a']];
+  for (const [bx, by, col] of bolas) { x.fillStyle = col; x.beginPath(); x.arc(bx, by, 11, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(bx - 4, by - 4, 3.5, 0, TAU); x.fill(); }
+  // estrella
+  x.fillStyle = '#ffd27a'; x.beginPath();
+  for (let i = 0; i < 10; i++) { const rr = i % 2 ? 15 : 36, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(300 + Math.cos(a) * rr, 110 + Math.sin(a) * rr); }
+  x.fill();
+  // regalos
+  const regalo = (gx, gy, w, h, col, cinta) => {
+    x.fillStyle = col; x.fillRect(gx, gy, w, h); x.fillStyle = cinta; x.fillRect(gx + w / 2 - 6, gy, 12, h); x.fillRect(gx, gy + h / 2 - 6, w, 12);
+    x.beginPath(); x.ellipse(gx + w / 2 - 14, gy - 8, 15, 9, -0.5, 0, TAU); x.ellipse(gx + w / 2 + 14, gy - 8, 15, 9, 0.5, 0, TAU); x.fill();
+  };
+  regalo(205, 455, 70, 60, '#b3263a', '#f0d77a'); regalo(330, 470, 60, 48, '#2f6b4a', '#f3e3c3');
+  // muñeco de nieve a la derecha
+  x.fillStyle = '#ffffff'; x.beginPath(); x.arc(500, 500, 52, 0, TAU); x.fill(); x.beginPath(); x.arc(500, 425, 36, 0, TAU); x.fill();
+  x.fillStyle = '#1a1423'; x.beginPath(); x.arc(488, 418, 4, 0, TAU); x.arc(512, 418, 4, 0, TAU); x.fill();
+  x.fillStyle = '#f07c2c'; x.beginPath(); x.moveTo(500, 428); x.lineTo(528, 434); x.lineTo(500, 436); x.fill();
+  x.fillStyle = '#c9374b'; x.fillRect(466, 452, 68, 12); x.fillRect(515, 452, 12, 38);
+  x.fillStyle = '#1a1423'; x.fillRect(472, 378, 56, 14); x.fillRect(482, 340, 36, 40);
+  for (let i = 0; i < 60; i++) { x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(r() * S, r() * S, 1.5 + r() * 2.5, 0, TAU); x.fill(); }
+  return (IMG_PUZLE = c.toDataURL('image/jpeg', 0.88));
+}
+function puzle(n) {
+  const N = 3, LIMITE = 120, HUECO = N * N - 1;
+  document.getElementById('jSub').textContent = `Toca las piezas que están junto al hueco para moverlas y recompón la imagen en ${LIMITE} movimientos como máximo.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('puzle'), pie = document.getElementById('puzlePie'), movEl = document.getElementById('puzleMovs');
+  const img = imagenPuzle(); document.getElementById('puzleRef').src = img;
+  let orden = [], movs = 0, fin = false, piezas = [];
+  const colocar = () => orden.forEach((id, p) => { if (id !== HUECO) { piezas[id].style.left = `${(p % N) * 33.333}%`; piezas[id].style.top = `${((p / N) | 0) * 33.333}%`; } });
+  const vecinos = (p) => [p - N, p + N, p % N ? p - 1 : -1, p % N < N - 1 ? p + 1 : -1].filter((q) => q >= 0 && q < N * N);
+  function montar() {
+    orden = [...Array(N * N).keys()]; movs = 0; fin = false; pie.classList.remove('mal'); caja.classList.remove('listo');
+    let h = HUECO, antes = -1;
+    for (let i = 0; i < 400 || orden.every((v, k) => v === k); i++) {
+      const op = vecinos(h).filter((q) => q !== antes), q = op[Math.floor(Math.random() * op.length)];
+      [orden[h], orden[q]] = [orden[q], orden[h]]; antes = h; h = q;
+    }
+    piezas = orden.map((_, id) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pieza'; b.hidden = id === HUECO;
+      b.setAttribute('aria-label', `Pieza ${id + 1}`);
+      b.style.backgroundImage = `url(${img})`; b.style.backgroundPosition = `${(id % N) * 50}% ${((id / N) | 0) * 50}%`;
+      b.addEventListener('click', () => mover(id));
+      return b;
+    });
+    caja.replaceChildren(...piezas); colocar();
+    movEl.textContent = `0 de ${LIMITE} movimientos`;
+  }
+  function mover(id) {
+    if (fin) return;
+    const p = orden.indexOf(id), h = orden.indexOf(HUECO);
+    if (!vecinos(h).includes(p)) return;
+    [orden[p], orden[h]] = [orden[h], orden[p]]; movs++; colocar();
+    movEl.textContent = `${movs} de ${LIMITE} movimientos`;
+    if (orden.every((v, k) => v === k)) {
+      fin = true; caja.classList.add('listo');
+      const ult = piezas[HUECO]; ult.style.left = ult.style.top = '66.666%'; ult.hidden = false;
+      movEl.textContent = '¡Lo has conseguido!';
+      hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+      setTimeout(() => mostrarPremio(n), 1300);
+    } else if (movs >= LIMITE) {
+      fin = true; pie.classList.add('mal'); movEl.textContent = 'Sin movimientos';
+      const f = document.createElement('div'); f.className = 'fallo';
+      const t = document.createElement('p'); t.textContent = 'Se acabaron los movimientos. La puerta sigue cerrada… ¡prueba otra vez!';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'reintentar'; b.textContent = 'Volver a intentarlo';
+      b.addEventListener('click', montar);
+      f.append(t, b); caja.append(f);
+    }
+  }
+  montar();
 }
 
 /* ---------- Juego: sopa de letras navideña (7 palabras en 120 s, en cualquier dirección) ---------- */
