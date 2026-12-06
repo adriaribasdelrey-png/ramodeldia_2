@@ -108,6 +108,19 @@
   #atrEmpezar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1}
   #atrPie.mal #atrCarbon,#atrPie.mal #atrTiempo{color:#b3263a}
   #atrPie.mal #atrCuenta{color:#b3263a}
+  .sopa{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;padding:6px;border-radius:12px;background:#fbf5ea;touch-action:none;
+    user-select:none;-webkit-user-select:none;box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(80,50,20,.18)}
+  .sopa .fallo{grid-column:1/-1}
+  .letra{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;
+    font:600 17px/1 var(--f);color:var(--tinta);transition:background .12s,color .12s}
+  .letra.sel{background:#d4af37;color:#fff}
+  .letra.ok{background:rgba(47,107,74,.85);color:#fff}
+  .letra.ok.sel{background:#d4af37}
+  .sopa-lista{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;margin:12px 0 0;padding:0;list-style:none;
+    font:600 13px/1 var(--f);letter-spacing:.14em;color:var(--burdeos)}
+  .sopa-lista li.ok{text-decoration:line-through;opacity:.45}
+  #sopaPie .t-pie{margin-top:10px}
+  #sopaPie.mal #sopaTiempo{color:#b3263a}
   .premio{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
   .premio .msg{margin:0;font:italic 400 20px/1.55 var(--f);color:var(--tinta);max-width:30ch}
   .vale{position:relative;width:100%;max-width:290px;padding:18px 22px 20px;color:var(--burdeos);text-align:center;
@@ -220,6 +233,9 @@
         <button class="reintentar" id="atrEmpezar" type="button">Empezar</button>
       </div>
       <div class="t-pie" id="atrPie" hidden aria-live="polite"><span id="atrCuenta">0 de 20 regalos</span><span id="atrCarbon">Carbón 0 de 3</span><span id="atrTiempo">40 s</span></div>
+      <div class="sopa" id="sopa" hidden aria-label="Sopa de letras navideña"></div>
+      <div id="sopaPie" hidden aria-live="polite"><ul class="sopa-lista" id="sopaLista"></ul>
+        <div class="t-pie"><span id="sopaTiempo">120 s</span><span id="sopaEstado">0 de 7 palabras</span></div></div>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -252,6 +268,7 @@ const DIAS = {
   2: { juego: 'circuito',
        vale: 'ver la película que tú escojas.' },
   5: { juego: 'atrapa', vale: 'un taller de cerámica juntos.' },
+  6: { juego: 'sopa', vale: 'una tarde de mercadillo navideño juntos.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -937,9 +954,98 @@ function abrirTarjeta(k) {
   if (hechos.has(k.n)) return mostrarPremio(k.n);
   juego.hidden = false; premio.hidden = true;
   const tipo = DIAS[k.n].juego;
-  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'] };
+  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto, simon, atrapa }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa }[tipo] || parejas)(k.n);
+}
+
+/* ---------- Juego: sopa de letras navideña (7 palabras en 120 s, en cualquier dirección) ---------- */
+function sopa(n) {
+  const N = 10, LIMITE = 120, PALABRAS = ['ESTRELLA', 'CAMPANA', 'TURRON', 'REGALO', 'NIEVE', 'RENO', 'VELA'];
+  const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]];
+  document.getElementById('jSub').textContent = `Desliza el dedo sobre las letras y encuentra las ${PALABRAS.length} palabras en ${LIMITE / 60} minutos. Pueden ir en cualquier dirección, también al revés.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('sopa'), pie = document.getElementById('sopaPie');
+  const lista = document.getElementById('sopaLista'), tiempoEl = document.getElementById('sopaTiempo'), estado = document.getElementById('sopaEstado');
+  let reloj = 0, restante = LIMITE, empezado = false, fin = false, halladas = new Set(), celdas = [], letras = [], inicio = null, sel = [];
+  pararJuego = () => { clearInterval(reloj); pararJuego = null; };
+  function generar() {
+    for (let intento = 0; intento < 200; intento++) {
+      const g = Array(N * N).fill(''), pos = {};
+      let ok = true;
+      for (const p of PALABRAS) {
+        let puesta = false;
+        for (let t = 0; t < 300 && !puesta; t++) {
+          const [dx, dy] = DIRS[Math.floor(Math.random() * DIRS.length)], x0 = Math.floor(Math.random() * N), y0 = Math.floor(Math.random() * N);
+          const x1 = x0 + dx * (p.length - 1), y1 = y0 + dy * (p.length - 1);
+          if (x1 < 0 || y1 < 0 || x1 >= N || y1 >= N) continue;
+          const idx = [...p].map((_, k) => (y0 + dy * k) * N + x0 + dx * k);
+          if (idx.some((i, k) => g[i] && g[i] !== p[k])) continue;
+          idx.forEach((i, k) => { g[i] = p[k]; }); pos[p] = idx; puesta = true;
+        }
+        if (!puesta) { ok = false; break; }
+      }
+      if (!ok) continue;
+      const AB = 'ABCDEFGHIJLMNOPRSTUVEAOIRN';
+      return { g: g.map((c) => c || AB[Math.floor(Math.random() * AB.length)]), pos };
+    }
+  }
+  let datos;
+  function textoEstado() { estado.textContent = `${halladas.size} de ${PALABRAS.length} palabras`; }
+  function montar() {
+    datos = generar(); halladas = new Set(); restante = LIMITE; empezado = false; fin = false; clearInterval(reloj);
+    pie.classList.remove('mal'); tiempoEl.textContent = `${LIMITE} s`; textoEstado();
+    lista.replaceChildren(...PALABRAS.map((p) => { const li = document.createElement('li'); li.textContent = p; li.dataset.p = p; return li; }));
+    celdas = datos.g.map((c, i) => { const d = document.createElement('div'); d.className = 'letra'; d.textContent = c; d.dataset.i = i; return d; });
+    caja.replaceChildren(...celdas);
+  }
+  function fallo() {
+    fin = true; clearInterval(reloj); pie.classList.add('mal'); tiempoEl.textContent = '¡Se acabó el tiempo!';
+    const f = document.createElement('div'); f.className = 'fallo';
+    const t = document.createElement('p'); t.textContent = 'Se acabó el tiempo. La puerta sigue cerrada… ¡prueba otra vez!';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'reintentar'; b.textContent = 'Volver a intentarlo';
+    b.addEventListener('click', montar);
+    f.append(t, b); caja.replaceChildren(f);
+  }
+  function arrancar() {
+    if (empezado) return; empezado = true;
+    reloj = setInterval(() => { restante--; tiempoEl.textContent = `${restante} s`; if (restante <= 0) fallo(); }, 1000);
+  }
+  const celdaEn = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.classList.contains('letra') ? +el.dataset.i : null; };
+  function linea(a, b) {
+    const ax = a % N, ay = (a / N) | 0, bx = b % N, by = (b / N) | 0, dx = bx - ax, dy = by - ay;
+    if (dx && dy && Math.abs(dx) !== Math.abs(dy)) return null;
+    const L = Math.max(Math.abs(dx), Math.abs(dy)), sx = Math.sign(dx), sy = Math.sign(dy);
+    return Array.from({ length: L + 1 }, (_, k) => (ay + sy * k) * N + ax + sx * k);
+  }
+  function pintarSel(idx) { sel.forEach((i) => celdas[i].classList.remove('sel')); sel = idx || []; sel.forEach((i) => celdas[i].classList.add('sel')); }
+  caja.onpointerdown = (e) => {
+    if (fin) return;
+    const i = celdaEn(e); if (i === null) return;
+    e.preventDefault(); arrancar(); inicio = i; pintarSel([i]);
+  };
+  caja.onpointermove = (e) => {
+    if (inicio === null || fin) return;
+    const i = celdaEn(e); if (i === null) return;
+    const l = linea(inicio, i); if (l) pintarSel(l);
+  };
+  caja.onpointerup = caja.onpointercancel = () => {
+    if (inicio === null) return;
+    inicio = null;
+    const txt = sel.map((i) => datos.g[i]).join(''), rev = [...txt].reverse().join('');
+    const p = PALABRAS.find((w) => !halladas.has(w) && (w === txt || w === rev));
+    if (p) {
+      halladas.add(p); sel.forEach((i) => celdas[i].classList.add('ok'));
+      lista.querySelector(`[data-p="${p}"]`).classList.add('ok'); textoEstado();
+      if (halladas.size === PALABRAS.length) {
+        fin = true; clearInterval(reloj); tiempoEl.textContent = '¡Lo has conseguido!';
+        hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+        setTimeout(() => mostrarPremio(n), 1100);
+      }
+    }
+    pintarSel([]);
+  };
+  montar();
 }
 
 /* ---------- Juego: atrapa los regalos con el trineo (20 regalos en 40 s; 3 carbones y pierdes) ---------- */
