@@ -131,6 +131,38 @@
   .puzle .fallo{position:absolute;inset:0;justify-content:center;background:rgba(251,245,234,.95);z-index:2}
   #puzlePie{align-items:center}
   #puzlePie.mal #puzleMovs{color:#b3263a}
+  .bolas{position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:4px;padding:10px;aspect-ratio:1;
+    border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2f6b4a,#123524);box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,40,20,.3)}
+  .bola{position:relative;align-self:center;justify-self:center;width:var(--t);aspect-ratio:1;border:0;padding:0;border-radius:50%;cursor:pointer;
+    font:600 17px/1 var(--f);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);transform:translate(var(--dx),var(--dy));
+    background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 45%,#fff),var(--c) 50%,color-mix(in srgb,var(--c) 55%,#000));
+    box-shadow:0 3px 5px rgba(0,0,0,.35);transition:opacity .2s}
+  .bola::before{content:"";position:absolute;left:50%;top:-4px;width:8px;height:6px;margin-left:-4px;border-radius:2px;background:#d4af37}
+  .bola.ok{opacity:.15;pointer-events:none}
+  .bola.mal{animation:errorBola .3s}
+  @keyframes errorBola{25%{transform:translate(calc(var(--dx) - 5px),var(--dy))}75%{transform:translate(calc(var(--dx) + 5px),var(--dy))}}
+  .tapa{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;
+    background:rgba(251,245,234,.95)}
+  .tapa p{margin:0;font:italic 400 19px/1.45 var(--f);color:var(--burdeos)}
+  #bolasPie.mal #bolasTiempo{color:#b3263a}
+  .wordle{display:grid;gap:5px;width:min(100%,215px);margin:0 auto}
+  .fila{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .fila.mal{animation:errorBola .3s;--dx:0px;--dy:0px}
+  .casilla{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:2px solid #dccaa6;border-radius:6px;background:#fffaf0;
+    font:600 21px/1 var(--f);color:var(--tinta);text-transform:uppercase}
+  .casilla.lleno{border-color:#a08a63}
+  .teclado{display:flex;flex-direction:column;gap:5px;margin-top:12px}
+  .teclado div{display:flex;gap:3px;justify-content:center}
+  .tecla{flex:1;min-width:0;height:40px;padding:0;border:0;border-radius:6px;background:#ead9b8;cursor:pointer;font:600 15px/1 var(--f);color:var(--tinta)}
+  .tecla.ancha{flex:1.7;font-size:11px;letter-spacing:.04em}
+  .casilla.v,.tecla.v{background:#2f6b4a;border-color:#2f6b4a;color:#fff}
+  .casilla.d,.tecla.d{background:#c9971a;border-color:#c9971a;color:#fff}
+  .casilla.g,.tecla.g{background:#9a8f80;border-color:#9a8f80;color:#fff}
+  .palabra{position:relative}
+  .pista{display:flex;justify-content:center;align-items:center;min-height:30px;margin:-4px 0 10px;text-align:center}
+  .pista-btn{font:600 14px/1 var(--f);color:var(--burdeos);background:none;border:1px solid rgba(122,31,46,.45);border-radius:999px;padding:7px 14px;cursor:pointer}
+  #palPista{font:italic 400 17px/1.3 var(--f);color:var(--burdeos)}
+  #palPie.mal{color:#b3263a}
   .puzle-ref{width:46px;height:46px;border-radius:6px;box-shadow:0 0 0 1px rgba(184,144,42,.6)}
   .premio{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
   .premio .msg{margin:0;font:italic 400 20px/1.55 var(--f);color:var(--tinta);max-width:30ch}
@@ -249,6 +281,12 @@
         <div class="t-pie"><span id="sopaTiempo">120 s</span><span id="sopaEstado">0 de 7 palabras</span></div></div>
       <div class="puzle" id="puzle" hidden aria-label="Puzle deslizante: recompón la imagen navideña"></div>
       <div class="t-pie" id="puzlePie" hidden aria-live="polite"><span id="puzleMovs">0 de 120 movimientos</span><img class="puzle-ref" id="puzleRef" alt="Imagen que hay que formar"></div>
+      <div class="bolas" id="bolas" hidden aria-label="Árbol con 25 bolas numeradas"></div>
+      <div class="t-pie" id="bolasPie" hidden aria-live="polite"><span id="bolasSig">Toca el 1</span><span id="bolasTiempo">35 s</span></div>
+      <div class="palabra" id="palabra" hidden>
+        <div class="pista"><button class="pista-btn" id="palPistaBtn" type="button">Ver pista</button><span id="palPista" hidden></span></div>
+        <div class="wordle" id="palRejilla"></div><div class="teclado" id="palTeclado"></div></div>
+      <p class="rasca-pie" id="palPie" hidden aria-live="polite">Intento 1 de 6</p>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -283,6 +321,8 @@ const DIAS = {
   5: { juego: 'atrapa', vale: 'un taller de cerámica juntos.' },
   6: { juego: 'sopa', vale: 'una tarde de mercadillo navideño juntos.' },
   7: { juego: 'puzle', vale: 'una tarde de patinaje sobre hielo juntos.' },
+  8: { juego: 'bolas', vale: 'una cita sorpresa: yo lo organizo todo, tú eliges el día.' },
+  9: { juego: 'palabra', vale: 'cocinar juntos una receta nueva.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -968,9 +1008,156 @@ function abrirTarjeta(k) {
   if (hechos.has(k.n)) return mostrarPremio(k.n);
   juego.hidden = false; premio.hidden = true;
   const tipo = DIAS[k.n].juego;
-  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'] };
+  const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'],
+    bolas: ['bolas', 'bolasPie'], palabra: ['palabra', 'palPie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra }[tipo] || parejas)(k.n);
+}
+
+// Capa que tapa un juego con un texto y un botón (empezar o reintentar).
+function tapa(caja, texto, boton, alPulsar) {
+  const f = document.createElement('div'); f.className = 'tapa';
+  if (texto) { const t = document.createElement('p'); t.textContent = texto; f.append(t); }
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'reintentar'; b.textContent = boton;
+  b.addEventListener('click', () => { f.remove(); alPulsar(); });
+  f.append(b); caja.append(f);
+}
+
+/* ---------- Juego: bolas del árbol en orden (del 1 al 25 en 35 s; cada fallo resta 3 s) ---------- */
+function bolas(n) {
+  const TOTAL = 25, LIMITE = 35, CASTIGO = 3;
+  const COLORES = ['#c9374b', '#d4a017', '#2f7fd0', '#8e44ad', '#e86f2c', '#1f9e8a', '#b3263a', '#5a7bd8'];
+  document.getElementById('jSub').textContent = `Toca las bolas del 1 al ${TOTAL} en orden antes de ${LIMITE} segundos. Cada fallo te quita ${CASTIGO} segundos.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('bolas'), pie = document.getElementById('bolasPie');
+  const sigEl = document.getElementById('bolasSig'), tiempoEl = document.getElementById('bolasTiempo');
+  let reloj = 0, fin = 0, sig = 1, acabado = true;
+  pararJuego = () => { clearInterval(reloj); pararJuego = null; };
+  const quedan = () => Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+  function montar() {
+    clearInterval(reloj); sig = 1; acabado = true; pie.classList.remove('mal');
+    sigEl.textContent = 'Toca el 1'; tiempoEl.textContent = `${LIMITE} s`;
+    const nums = [...Array(TOTAL).keys()].map((i) => i + 1);
+    for (let i = nums.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [nums[i], nums[j]] = [nums[j], nums[i]]; }
+    caja.replaceChildren(...nums.map((num) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'bola'; b.textContent = num;
+      b.setAttribute('aria-label', `Bola ${num}`);
+      b.style.setProperty('--c', COLORES[Math.floor(Math.random() * COLORES.length)]);
+      b.style.setProperty('--t', `${70 + Math.random() * 22}%`);
+      b.style.setProperty('--dx', `${(Math.random() - 0.5) * 10}px`); b.style.setProperty('--dy', `${(Math.random() - 0.5) * 10}px`);
+      b.addEventListener('click', () => tocar(b, num));
+      return b;
+    }));
+    tapa(caja, '', 'Empezar', empezar);
+  }
+  function empezar() {
+    acabado = false; fin = Date.now() + LIMITE * 1000;
+    reloj = setInterval(() => { tiempoEl.textContent = `${quedan()} s`; if (quedan() <= 0) perder(); }, 200);
+  }
+  function perder() {
+    acabado = true; clearInterval(reloj); pie.classList.add('mal'); tiempoEl.textContent = '0 s';
+    tapa(caja, `Se acabó el tiempo en la bola ${sig}. ¡Prueba otra vez!`, 'Volver a intentarlo', () => { montar(); });
+  }
+  function tocar(b, num) {
+    if (acabado) return;
+    if (num !== sig) {
+      fin -= CASTIGO * 1000; tiempoEl.textContent = `${quedan()} s`;
+      b.classList.remove('mal'); void b.offsetWidth; b.classList.add('mal');
+      if (quedan() <= 0) perder();
+      return;
+    }
+    b.classList.add('ok'); sig++;
+    if (sig > TOTAL) {
+      acabado = true; clearInterval(reloj); sigEl.textContent = '¡Lo has conseguido!';
+      hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+      setTimeout(() => mostrarPremio(n), 1000);
+    } else sigEl.textContent = `Toca el ${sig}`;
+  }
+  montar();
+}
+
+/* ---------- Juego: la palabra secreta (palabra navideña de 5 letras en 6 intentos) ---------- */
+function palabra(n) {
+  const LARGO = 5, INTENTOS = 6;
+  const PISTAS = {
+    NIEVE: 'Cae del cielo, es blanca y fría.', VELAS: 'Se encienden en la mesa de Nochebuena.', RENOS: 'Tiran del trineo de Papá Noel.',
+    LUCES: 'Brillan en las calles y en el árbol.', MAGOS: 'Llegan de Oriente el 6 de enero.', ARBOL: 'Se decora con bolas y una estrella.',
+    ANGEL: 'Tiene alas y trae buenas noticias.', COPOS: 'Cristalitos que caen en invierno.', REYES: 'Son tres y traen regalos.',
+    BELEN: 'Se monta con figuritas y un portal.', CANTO: 'Lo que hacemos con los villancicos.', HIELO: 'Encima de él se patina.'
+  };
+  const LISTA = Object.keys(PISTAS);
+  const viejaPista = document.getElementById('palPistaBtn'), pistaBtn = viejaPista.cloneNode(true); viejaPista.replaceWith(pistaBtn);
+  const pistaEl = document.getElementById('palPista');
+  pistaBtn.addEventListener('click', () => { pistaBtn.hidden = true; pistaEl.hidden = false; pistaEl.textContent = `Pista: ${PISTAS[secreta]}`; });
+  document.getElementById('jSub').textContent = `Adivina la palabra navideña de ${LARGO} letras en ${INTENTOS} intentos. Verde: bien colocada. Dorada: está, pero en otro sitio.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('palabra'), rejilla = document.getElementById('palRejilla'), teclado = document.getElementById('palTeclado'), pie = document.getElementById('palPie');
+  let secreta = '', filas = [], intento = 0, actual = '', fin = false, teclas = {};
+  const fisico = (e) => {
+    if (fin || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter') { enviar(); e.preventDefault(); }
+    else if (e.key === 'Backspace') { borrar(); e.preventDefault(); }
+    else if (/^[a-zñ]$/i.test(e.key)) escribir(e.key.toUpperCase());
+  };
+  document.addEventListener('keydown', fisico);
+  pararJuego = () => { document.removeEventListener('keydown', fisico); pararJuego = null; };
+  function montar() {
+    const antes = secreta;
+    do secreta = LISTA[Math.floor(Math.random() * LISTA.length)]; while (secreta === antes);
+    intento = 0; actual = ''; fin = false; pie.classList.remove('mal'); pie.textContent = `Intento 1 de ${INTENTOS}`;
+    pistaBtn.hidden = false; pistaEl.hidden = true;
+    filas = Array.from({ length: INTENTOS }, () => {
+      const f = document.createElement('div'); f.className = 'fila';
+      for (let i = 0; i < LARGO; i++) { const c = document.createElement('div'); c.className = 'casilla'; f.append(c); }
+      return f;
+    });
+    rejilla.replaceChildren(...filas);
+    teclas = {};
+    const filasTec = ['QWERTYUIOP', 'ASDFGHJKLÑ', '<ZXCVBNM>'];
+    teclado.replaceChildren(...filasTec.map((fila) => {
+      const d = document.createElement('div');
+      for (const ch of fila) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'tecla';
+        if (ch === '<') { b.textContent = 'ENVIAR'; b.classList.add('ancha'); b.addEventListener('click', enviar); }
+        else if (ch === '>') { b.textContent = 'BORRAR'; b.classList.add('ancha'); b.addEventListener('click', borrar); }
+        else { b.textContent = ch; teclas[ch] = b; b.addEventListener('click', () => escribir(ch)); }
+        d.append(b);
+      }
+      return d;
+    }));
+    caja.querySelector('.tapa')?.remove();
+  }
+  function pintarFila() { [...filas[intento].children].forEach((c, i) => { c.textContent = actual[i] || ''; c.classList.toggle('lleno', !!actual[i]); }); }
+  function escribir(ch) { if (fin || actual.length >= LARGO) return; actual += ch; pintarFila(); }
+  function borrar() { if (fin) return; actual = actual.slice(0, -1); pintarFila(); }
+  function enviar() {
+    if (fin) return;
+    if (actual.length < LARGO) {
+      const f = filas[intento]; f.classList.remove('mal'); void f.offsetWidth; f.classList.add('mal');
+      pie.textContent = `Faltan letras: tienen que ser ${LARGO}`; return;
+    }
+    // colores, teniendo en cuenta letras repetidas
+    const res = Array(LARGO).fill('g'), resto = {};
+    for (let i = 0; i < LARGO; i++) { if (actual[i] === secreta[i]) res[i] = 'v'; else resto[secreta[i]] = (resto[secreta[i]] || 0) + 1; }
+    for (let i = 0; i < LARGO; i++) if (res[i] !== 'v' && resto[actual[i]]) { res[i] = 'd'; resto[actual[i]]--; }
+    const RANGO = { g: 1, d: 2, v: 3 };
+    [...filas[intento].children].forEach((c, i) => {
+      setTimeout(() => c.classList.add(res[i]), i * 130);
+      const t = teclas[actual[i]], ya = t && ['v', 'd', 'g'].find((k) => t.classList.contains(k));
+      if (t && (!ya || RANGO[res[i]] > RANGO[ya])) { if (ya) t.classList.remove(ya); t.classList.add(res[i]); }
+    });
+    const acierto = actual === secreta;
+    intento++; actual = '';
+    if (acierto) {
+      fin = true; pie.textContent = '¡Lo has conseguido!';
+      hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+      setTimeout(() => mostrarPremio(n), 1500);
+    } else if (intento >= INTENTOS) {
+      fin = true; pie.classList.add('mal'); pie.textContent = 'Sin intentos';
+      setTimeout(() => tapa(caja, `Era «${secreta}». La puerta sigue cerrada… ¡prueba con otra palabra!`, 'Volver a intentarlo', montar), 900);
+    } else pie.textContent = `Intento ${intento + 1} de ${INTENTOS}`;
+  }
+  montar();
 }
 
 /* ---------- Juego: puzle deslizante de 3×3 (máximo 120 movimientos) ---------- */
