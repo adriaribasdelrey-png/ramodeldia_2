@@ -158,6 +158,10 @@
   .casilla.v,.tecla.v{background:#2f6b4a;border-color:#2f6b4a;color:#fff}
   .casilla.d,.tecla.d{background:#c9971a;border-color:#c9971a;color:#fff}
   .casilla.g,.tecla.g{background:#9a8f80;border-color:#9a8f80;color:#fff}
+  .torre{position:relative;aspect-ratio:1/1.15;border-radius:12px;overflow:hidden;background:#0c1530;
+    box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
+  #torreCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+  #torrePie.mal #torreCuenta{color:#b3263a}
   .palabra{position:relative}
   .pista{display:flex;justify-content:center;align-items:center;min-height:30px;margin:-4px 0 10px;text-align:center}
   .pista-btn{font:600 14px/1 var(--f);color:var(--burdeos);background:none;border:1px solid rgba(122,31,46,.45);border-radius:999px;padding:7px 14px;cursor:pointer}
@@ -287,6 +291,8 @@
         <div class="pista"><button class="pista-btn" id="palPistaBtn" type="button">Ver pista</button><span id="palPista" hidden></span></div>
         <div class="wordle" id="palRejilla"></div><div class="teclado" id="palTeclado"></div></div>
       <p class="rasca-pie" id="palPie" hidden aria-live="polite">Intento 1 de 6</p>
+      <div class="torre" id="torre" hidden><canvas id="torreCv" aria-label="Torre de regalos: toca para soltar cada regalo encima del anterior"></canvas></div>
+      <div class="t-pie" id="torrePie" hidden aria-live="polite"><span id="torreCuenta">0 de 16 regalos</span><span id="torreEstado">Toca para soltar</span></div>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -323,6 +329,7 @@ const DIAS = {
   7: { juego: 'puzle', vale: 'una tarde de patinaje sobre hielo juntos.' },
   8: { juego: 'bolas', vale: 'una cita sorpresa: yo lo organizo todo, tú eliges el día.' },
   9: { juego: 'palabra', vale: 'cocinar juntos una receta nueva.' },
+  10: { juego: 'torre', vale: 'un álbum de fotos de nuestros momentos. Mañana lo tendrás.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1009,9 +1016,99 @@ function abrirTarjeta(k) {
   juego.hidden = false; premio.hidden = true;
   const tipo = DIAS[k.n].juego;
   const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'],
-    bolas: ['bolas', 'bolasPie'], palabra: ['palabra', 'palPie'] };
+    bolas: ['bolas', 'bolasPie'], palabra: ['palabra', 'palPie'], torre: ['torre', 'torrePie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre }[tipo] || parejas)(k.n);
+}
+
+/* ---------- Juego: torre de regalos (apilar 16; lo que sobresale se cae) ---------- */
+function torre(n) {
+  const META = 16;
+  document.getElementById('jSub').textContent = `Toca para soltar cada regalo encima del anterior. Lo que sobresalga se cae y el siguiente será más estrecho. Apila ${META} regalos.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('torre'), viejo = document.getElementById('torreCv'), c = viejo.cloneNode(true); viejo.replaceWith(c);
+  caja.querySelector('.tapa')?.remove();
+  const x = c.getContext('2d'), cuenta = document.getElementById('torreCuenta'), estado = document.getElementById('torreEstado'), pie = document.getElementById('torrePie');
+  const COLORES = [['#c9374b', '#f0d77a'], ['#2f6b4a', '#f3e3c3'], ['#d4a017', '#b3263a'], ['#2f7fd0', '#fff5dc'], ['#8e44ad', '#f0d77a'], ['#e86f2c', '#fff5dc']];
+  const copos = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.3, v: 0.02 + Math.random() * 0.04 }));
+  let W = 0, H = 0, dpr = 1, raf = 0, ult = 0, jugando = false, pila = [], mov = null, caidos = [], cam = 0, brillo = 0;
+  const teclas = (e) => { if (e.key === ' ' || e.key === 'Enter') { if (jugando) { soltar(); e.preventDefault(); } } };
+  document.addEventListener('keydown', teclas);
+  pararJuego = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', teclas); jugando = false; pararJuego = null; };
+  const alto = () => W * 0.085, suelo = () => H * 0.93;
+  function medir() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (w && (w !== W || h !== H)) { W = c.width = w; H = c.height = h; }
+  }
+  function nuevo() {
+    const ant = pila[pila.length - 1], desdeIzq = pila.length % 2 === 1;
+    mov = { x: desdeIzq ? -ant.w * 0.2 : 1 - ant.w * 0.8, w: ant.w, dir: desdeIzq ? 1 : -1, v: 0.42 + pila.length * 0.045, col: COLORES[pila.length % COLORES.length] };
+  }
+  function empezar() {
+    pila = [{ x: 0.2, w: 0.6, col: ['#7a1f2e', '#f0d77a'] }]; caidos = []; cam = 0; brillo = 0;
+    pie.classList.remove('mal'); cuenta.textContent = `0 de ${META} regalos`; estado.textContent = 'Toca para soltar';
+    jugando = true; nuevo();
+  }
+  function perder() {
+    jugando = false; pie.classList.add('mal'); estado.textContent = '¡Se cayó!';
+    setTimeout(() => tapa(caja, `La torre se quedó en ${pila.length - 1} regalos. La puerta sigue cerrada… ¡prueba otra vez!`, 'Volver a intentarlo', empezar), 700);
+  }
+  function soltar() {
+    if (!jugando || !mov) return;
+    const ant = pila[pila.length - 1], nivel = pila.length;
+    const l = Math.max(mov.x, ant.x), r = Math.min(mov.x + mov.w, ant.x + ant.w), ov = r - l;
+    if (ov <= 0.004) { caidos.push({ x: mov.x, w: mov.w, nivel, col: mov.col, dy: 0, vy: 0, giro: 0, dir: mov.dir }); mov = null; perder(); return; }
+    if (Math.abs(mov.x - ant.x) < 0.012) { pila.push({ x: ant.x, w: ant.w, col: mov.col }); brillo = 1; }
+    else {
+      caidos.push({ x: mov.x < ant.x ? mov.x : r, w: mov.w - ov, nivel, col: mov.col, dy: 0, vy: 0, giro: 0, dir: mov.x < ant.x ? -1 : 1 });
+      pila.push({ x: l, w: ov, col: mov.col });
+    }
+    const hechosN = pila.length - 1;
+    cuenta.textContent = `${hechosN} de ${META} regalos`;
+    if (hechosN >= META) {
+      jugando = false; mov = null; estado.textContent = '¡Lo has conseguido!';
+      hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+      setTimeout(() => mostrarPremio(n), 1200);
+    } else nuevo();
+  }
+  function regalo(px, py, pw, ph, col, lazo) {
+    x.fillStyle = col[0]; x.fillRect(px, py, pw, ph);
+    x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(px, py + ph * 0.72, pw, ph * 0.28);
+    x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(px, py, pw, ph * 0.16);
+    x.fillStyle = col[1]; x.fillRect(px + pw / 2 - ph * 0.12, py, ph * 0.24, ph);
+    if (lazo) { x.beginPath(); x.ellipse(px + pw / 2 - ph * 0.28, py - ph * 0.14, ph * 0.3, ph * 0.17, -0.45, 0, TAU); x.ellipse(px + pw / 2 + ph * 0.28, py - ph * 0.14, ph * 0.3, ph * 0.17, 0.45, 0, TAU); x.fill(); }
+  }
+  function cuadro(ahora) {
+    raf = requestAnimationFrame(cuadro);
+    medir(); if (!W) return;
+    const dt = Math.min(0.05, (ahora - (ult || ahora)) / 1000); ult = ahora;
+    if (mov) { mov.x += mov.dir * mov.v * dt; if (mov.x > 1 - mov.w * 0.5) { mov.x = 1 - mov.w * 0.5; mov.dir = -1; } if (mov.x < -mov.w * 0.5) { mov.x = -mov.w * 0.5; mov.dir = 1; } }
+    const h = alto(), objetivo = Math.max(0, pila.length * h - H * 0.5);
+    cam += (objetivo - cam) * Math.min(1, dt * 5); brillo = Math.max(0, brillo - dt * 2);
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#16224a'); g.addColorStop(1, '#33477d');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,255,255,.75)';
+    for (const p of copos) { p.y += p.v * dt; if (p.y > 1) { p.y = 0; p.x = Math.random(); } x.beginPath(); x.arc(p.x * W, p.y * H, p.r * dpr, 0, TAU); x.fill(); }
+    x.save(); x.translate(0, cam);
+    x.fillStyle = '#eef4fb'; x.fillRect(0, suelo(), W, H);
+    const yDe = (nivel) => suelo() - (nivel + 1) * h;
+    pila.forEach((b, i) => regalo(b.x * W, yDe(i), b.w * W, h, b.col, i === pila.length - 1 && !mov));
+    if (brillo > 0) { const b = pila[pila.length - 1]; x.strokeStyle = `rgba(255,224,140,${brillo})`; x.lineWidth = 3 * dpr; x.strokeRect(b.x * W, yDe(pila.length - 1), b.w * W, h); }
+    if (mov) regalo(mov.x * W, yDe(pila.length), mov.w * W, h, mov.col, false);
+    for (let i = caidos.length - 1; i >= 0; i--) {
+      const p = caidos[i]; p.vy += H * 2.4 * dt; p.dy += p.vy * dt; p.giro += p.dir * 2.2 * dt;
+      const cx = (p.x + p.w / 2) * W, cy = yDe(p.nivel) + h / 2 + p.dy;
+      x.save(); x.translate(cx, cy); x.rotate(p.giro); regalo(-p.w * W / 2, -h / 2, p.w * W, h, p.col, false); x.restore();
+      if (cy - cam > H * 1.3) caidos.splice(i, 1);
+    }
+    x.restore();
+  }
+  c.addEventListener('pointerdown', (e) => { if (jugando) { e.preventDefault(); soltar(); } });
+  cuenta.textContent = `0 de ${META} regalos`; estado.textContent = 'Toca para soltar'; pie.classList.remove('mal');
+  pila = [{ x: 0.2, w: 0.6, col: ['#7a1f2e', '#f0d77a'] }];
+  tapa(caja, '', 'Empezar', empezar);
+  raf = requestAnimationFrame(cuadro);
 }
 
 // Capa que tapa un juego con un texto y un botón (empezar o reintentar).
