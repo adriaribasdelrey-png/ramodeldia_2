@@ -1,8 +1,36 @@
 /* Datos de «Tu mascota». Para una actualización: sube VERSION, añade una entrada en NOVEDADES
    y añade aquí cultivos, comidas, ropa o vecinos nuevos. Las partidas guardadas se conservan. */
 
-const VERSION = '1.4.0';
+const VERSION = '1.9.0';
 const NOVEDADES = [
+  { v: '1.9.0', titulo: 'Juegos renovados', puntos: [
+    'Mapas nuevos: la ruta del cartero por los barrios, la calle de los faroles, el huerto con sus surcos y el escenario del coro.',
+    'Más difíciles: troncos en la ruta, erizos en el huerto, llamas que se mueven, notas dobles y parejas con 16 cartas.',
+    'Cada juego tiene 3 retos (+3 brunos cada uno) y un marcador que dice cuánto te falta para el siguiente capítulo y para terminar la historia.',
+  ] },
+  { v: '1.8.0', titulo: 'Interfaz nueva', puntos: [
+    'La escena ocupa casi toda la pantalla y el marcador flota encima.',
+    'El panel de abajo se sube y se baja tocando la rayita de arriba.',
+    'Botones, listas y menús más limpios.',
+  ] },
+  { v: '1.7.0', titulo: 'Cinco juegos con historia', puntos: [
+    'El cartero de la nieve: reparte cartas en trineo y descubre un amor secreto en el pueblo.',
+    'La receta perdida: juego de parejas para recuperar el recetario de la abuela de Doña Cabra.',
+    'Faroles en la noche larga: enciende el pueblo tocando en el momento justo.',
+    'El huerto encantado: espanta a los topos… y averigua qué buscan.',
+    'El coro del 24: juego de ritmo para el villancico de Nochebuena.',
+    'Cada historia tiene 5 capítulos y un premio al final. Los puntos de cada partida la hacen avanzar.',
+  ] },
+  { v: '1.6.0', titulo: 'Nuevo estilo de dibujo', puntos: [
+    'Adiós al pixelado: todo se dibuja con formas lisas, esquinas redondeadas y degradados suaves.',
+    'Tu mascota, tu pareja, tu cría y los vecinos se ven como una ilustración nítida.',
+    'Letra nueva, redondeada y más fácil de leer.',
+  ] },
+  { v: '1.5.0', titulo: 'Llega el bruno', puntos: [
+    'La moneda del pueblo ahora se llama bruno: una moneda de oro con una B grabada.',
+    'Conservas todo lo que tenías: cada corazón que habías ganado es ahora un bruno.',
+    'Gráficos más nítidos: todo se dibuja a la resolución real de tu pantalla.',
+  ] },
   { v: '1.4.0', titulo: 'Pareja y familia', puntos: [
     'Con 8 corazones de amistad y el colgante de corazón (Joyería), puedes declararte a un vecino.',
     'Si acepta, sois pareja: salid de cita (paseo, cena o patinaje) para que crezca el amor.',
@@ -25,7 +53,7 @@ const NOVEDADES = [
     'Cada plato sale con 1, 2 o 3 estrellas según tu nivel de cocinera: con 3 estrellas vale el doble.',
     'Descubre recetas experimentando o cómpralas en Mercado › Recetas.',
     'Los platos se comen, se venden (en el mercado o en el puesto) o se guardan.',
-    'Nueva economía: los juegos dan muy poco (1 corazón cada 10 puntos, máximo 10 al día).',
+    'Nueva economía: los juegos dan muy poco (1 bruno cada 10 puntos, máximo 10 al día).',
   ] },
   { v: '1.1.0', titulo: 'Gráficos nuevos', puntos: ['Pixel art con el doble de detalle y letra más fácil de leer.'] },
   { v: '1.0.0', titulo: '¡Bienvenida a la granja!', puntos: [
@@ -45,7 +73,7 @@ const ENCARGOS_ACEPTABLES = (nv) => 1 + Math.floor(nv / 4);          // encargos
 const ENCARGOS_DIA = (nv) => 3 + (nv >= 5 ? 1 : 0) + (nv >= 8 ? 1 : 0);
 
 /* ---------- Cultivos ---------- */
-// semilla y precio en corazones · min = minutos que tarda · da = unidades por cosecha · come = qué sube si se lo come
+// semilla y precio en brunos · min = minutos que tarda · da = unidades por cosecha · come = qué sube si se lo come
 const CULTIVOS = {
   zanahoria: { n: 'Zanahoria', nv: 1, semilla: 4, min: 20, da: 3, precio: 3, xp: 3, come: { hambre: 12 }, color: '#f08a3c' },
   fresa: { n: 'Fresa', nv: 2, semilla: 8, min: 60, da: 4, precio: 4, xp: 5, come: { hambre: 6, feliz: 4 }, color: '#e2474b' },
@@ -138,8 +166,8 @@ const MISIONES = [
   { k: 'regalar', n: 1, txt: 'Haz un regalo a un vecino', premio: 12 },
 ];
 const REGALO_RACHA = [10, 15, 20, 25, 30, 40, 60];
-const TOPE_JUEGOS = 10;   // corazones máximos al día jugando
-const PUNTOS_CORAZON = 10; // puntos de minijuego por cada corazón
+const TOPE_JUEGOS = 10;   // brunos máximos al día jugando
+const PUNTOS_CORAZON = 10; // puntos de minijuego por cada bruno
 
 /* ---------- Vecinos (encargos) ---------- */
 const VECINOS = [
@@ -216,4 +244,64 @@ const CRIA = {
   biberon: 35,   // hambre que sube un biberón (gasta 1 leche)
   jugar: 25,     // felicidad al jugar con ella
   nombres: ['Copito', 'Bolita', 'Canela', 'Piñón', 'Nube', 'Chispa', 'Galleta', 'Trufa'],
+};
+
+/* ---------- Juegos con historia (1.7) ----------
+   Cada juego suma sus puntos a su historia; al llegar a cada umbral se abre un capítulo.
+   El último capítulo da un premio. {m} = nombre de tu mascota. */
+TESOROS.moneda = 'Moneda antigua del huerto';
+const JUEGOS = {
+  lluvia: { n: 'Lluvia de comida', ico: ['zanahoria', 'fresa', 'piedra'], txt: 'Atrapa la comida que cae y esquiva las piedras.', como: 'Arrastra el dedo para mover a {m}.' },
+  cartero: { n: 'El cartero de la nieve', ico: ['postal'], txt: 'Reparte las cartas del pueblo en trineo.', como: 'Toca a la izquierda o a la derecha para cambiar de carril. Recoge las cartas y esquiva los montones de nieve.',
+    historia: [
+      [0, 'El trineo de Tomás', 'Tomás el Tigre, el cartero del pueblo, se ha resfriado. «¿Repartes tú las cartas en mi trineo? Cuidado con los montones de nieve», te pide entre estornudos.'],
+      [15, 'Un sobre rosa', 'Entre las cartas hay un sobre rosa sin remite para Rufo el Perro. Huele a lavanda… igual que la lana de Pepa la Oveja.'],
+      [40, 'La respuesta', 'Rufo ha contestado. Su carta va para Pepa y lleva dibujado un corazón un poco torpe, hecho con prisa.'],
+      [75, 'Cartas cada día', 'Las cartas van y vienen. Pepa y Rufo ya no se esconden: firman con su nombre y quedan en la fuente de la plaza.'],
+      [120, 'En la plaza', 'Tomás ya está curado. Pepa y Rufo se han dado la mano en la plaza delante de todos y te regalan un ramo de flores por hacer de cartero.'],
+    ], premio: { obj: 'flores', amistad: [0, 5], txt: 'Un ramo de flores y más amistad con Pepa y Rufo' } },
+  receta: { n: 'La receta perdida', ico: ['libro'], txt: 'Recupera las páginas del recetario de la abuela de Doña Cabra.', como: 'Toca dos cartas para darles la vuelta y encuentra las parejas de ingredientes antes de que se acabe el tiempo.',
+    historia: [
+      [0, 'El viento travieso', 'A Doña Cabra se le abrió junto a la ventana el recetario de su abuela y el viento esparció las páginas por el pueblo. Cada pareja de ingredientes es una pista.'],
+      [15, 'Primera página', '«La miel, siempre al final y con el fuego bajito». La letra es temblorosa y preciosa.'],
+      [40, 'Una mancha de chocolate', 'Otra página, con una mancha de chocolate. Al lado, la abuela apuntó: «Para los días de nieve en que nadie sale de casa».'],
+      [75, 'El dibujo escondido', 'En el reverso de una página hay un dibujo de Doña Cabra de pequeña, con delantal, robando una cucharada.'],
+      [120, 'El libro completo', '¡Recetario completo! Doña Cabra se emociona y te enseña la receta estrella de su abuela: la tarta de miel. Ya está en tu libro, con 3 tarros de miel para probarla.'],
+    ], premio: { receta: 'tartamiel', inv: { miel: 3 }, amistad: [2], txt: 'La receta de la tarta de miel y 3 tarros de miel' } },
+  faroles: { n: 'Faroles en la noche larga', ico: ['farolillo'], txt: 'Vuelve a encender los faroles del pueblo.', como: 'Toca cuando la llama pase por la zona dorada para encender cada farol. Si fallas tres veces, se acaba.',
+    historia: [
+      [0, 'La noche más larga', 'Se acerca la noche más larga del año y el viento ha apagado los faroles. Lola la Jirafa, que llega a lo más alto, te presta su mechero largo.'],
+      [15, 'La calle del mercado', 'La calle del mercado ya brilla. Los vecinos salen a mirar y alguien empieza a tararear un villancico.'],
+      [40, 'Contar faroles', 'Mimi la Gata cuenta que de pequeña tenía miedo a la oscuridad y que contaba los faroles para dormirse. Esta noche hay muchos que contar.'],
+      [75, 'Guirnaldas', 'Solo falta la plaza. Lola ha colgado guirnaldas de farol a farol y huele a castañas asadas.'],
+      [120, 'Fiesta de luz', '¡Todo el pueblo encendido! Hay fiesta en la plaza hasta tarde y {m} baila con todos. Lola te regala un farolillo para tu casa.'],
+    ], premio: { obj: 'farolillo', amistad: [4, 6], txt: 'Un farolillo y más amistad con Lola y Mimi' } },
+  huerto: { n: 'El huerto encantado', ico: ['zanahoria'], txt: 'Unos topos traviesos revuelven la tierra de tu huerto.', como: 'Toca a los topos cuando asomen para que se vayan. Si se te escapan tres, se acaba. ¡Los dorados valen triple!',
+    historia: [
+      [0, 'Agujeros en la tierra', 'Por las noches alguien hace agujeros en el huerto. Son topos traviesos. Asústalos con un toquecito… sin hacerles daño.'],
+      [15, 'No comen zanahorias', 'Los topos no se comen las zanahorias: las apartan. Parece que buscan algo muy concreto bajo la tierra.'],
+      [40, 'Un mapa', 'Un topo pequeño se ha quedado quieto mirando a {m}. Lleva un mapa dibujado en una hoja seca.'],
+      [75, 'La X del mapa', 'El mapa marca una X bajo el árbol viejo de la granja. Los topos solo quieren recuperar algo que enterró su tatarabuela.'],
+      [120, 'El cofre diminuto', 'Habéis cavado juntos bajo el árbol y ha aparecido un cofre diminuto con una moneda antigua. Los topos te la regalan y prometen no volver a tocar tus raíces.'],
+    ], premio: { tesoro: 'moneda', txt: 'Un tesoro nuevo para tu colección' } },
+  coro: { n: 'El coro del 24', ico: ['cajamusica'], txt: 'Dirige el villancico de los vecinos.', como: 'Toca cada columna cuando su nota llegue a la línea dorada. Si se te escapan cinco notas, se acaba.',
+    historia: [
+      [0, 'Nadie sabe dirigir', 'Los vecinos quieren cantar un villancico en la plaza el 24 de diciembre, pero nadie sabe dirigir. {m} se ofrece.'],
+      [15, 'Primer ensayo', 'Bruno el Caballo desafina, pero canta con tantas ganas que nadie se atreve a decírselo.'],
+      [40, 'Partituras amarillas', 'Ya sois cinco. Doña Cabra trae partituras de papel amarillo y Mimi marca el ritmo con la cola.'],
+      [75, 'Todo listo', 'Todo el pueblo se sabe la canción. Solo falta que llegue el 24 de diciembre para el concierto.'],
+      [120, 'El concierto', '¡Noche del concierto! La plaza está llena, nieva despacito y el coro suena precioso. Al acabar, todos aplauden a {m} y te regalan una caja de música con vuestra canción.'],
+    ], fechaFinal: '12-24', premio: { obj: 'cajamusica', todos: 5, txt: 'Una caja de música y más amistad con todo el pueblo' } },
+};
+
+/* ---------- Retos de cada juego (1.9) ----------
+   Se cumplen en orden, dentro de una sola partida. [dato que se mide, meta, texto]. Cada reto da PREMIO_RETO brunos. */
+const PREMIO_RETO = 3;
+const RETOS = {
+  lluvia: [['puntos', 15, 'Consigue 15 puntos'], ['estrellas', 3, 'Atrapa 3 estrellas doradas'], ['puntos', 40, 'Consigue 40 puntos']],
+  cartero: [['cartas', 10, 'Recoge 10 cartas'], ['racha', 8, 'Recoge 8 cartas seguidas sin chocar'], ['barrios', 2, 'Reparte 2 barrios enteros']],
+  receta: [['parejas', 6, 'Encuentra 6 parejas'], ['mesas', 1, 'Completa una página entera'], ['mesas', 3, 'Completa 3 páginas']],
+  faroles: [['luces', 8, 'Enciende 8 faroles'], ['perfectos', 5, 'Haz 5 encendidos perfectos'], ['calles', 4, 'Ilumina 4 calles']],
+  huerto: [['topos', 15, 'Espanta 15 topos'], ['dorados', 3, 'Pilla 3 topos dorados'], ['limpios', 40, 'Espanta 40 topos sin tocar ningún erizo']],
+  coro: [['notas', 20, 'Acierta 20 notas'], ['combo', 15, 'Haz 15 notas seguidas'], ['notas', 60, 'Acierta 60 notas']],
 };

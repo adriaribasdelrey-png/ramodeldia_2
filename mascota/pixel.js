@@ -544,6 +544,19 @@ kRuRRRRuRk
 kRRRuuRRRk
 kRuRRRRuRk
 kkkkkkkkkk`,
+  // El bruno: moneda de oro con una B grabada y un brillo arriba a la izquierda
+  bruno: `
+...kkkkk...
+.kkyyyyykk.
+.kywuuuyyk.
+kywyuyyuyYk
+kyyyuyyuyYk
+kyyyuuuyyYk
+kyyyuyyuyYk
+kyyyuyyuyYk
+.kyyuuuyYk.
+.kkYYYYYkk.
+...kkkkk...`,
   libro: `
 kkkkkkkkk.
 kRRRRRRRkk
@@ -577,11 +590,14 @@ function sprite(nombre) {
   return (_spr[nombre] = cv);
 }
 const _url = {};
-// Scale2x: dobla el sprite redondeando las diagonales (píxel más definido)
-const _spr2 = {};
-function sprite2(nombre) {
-  if (_spr2[nombre]) return _spr2[nombre];
-  const a = sprite(nombre), w = a.width, h = a.height;
+// Scale2x: dobla el sprite redondeando las diagonales (píxel más definido). sprite4 lo hace dos veces.
+const _spr2 = {}, _spr4 = {};
+function sprite2(nombre) { return _spr2[nombre] || (_spr2[nombre] = escala2x(sprite(nombre))); }
+function sprite4(nombre) { return _spr4[nombre] || (_spr4[nombre] = escala2x(sprite2(nombre))); }
+const _spr8 = {};
+function sprite8(nombre) { return _spr8[nombre] || (_spr8[nombre] = escala2x(sprite4(nombre))); }
+function escala2x(a) {
+  const w = a.width, h = a.height;
   const src = new Uint32Array(a.getContext('2d').getImageData(0, 0, w, h).data.buffer);
   const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2;
   const c = cv.getContext('2d'), im = c.createImageData(w * 2, h * 2), dst = new Uint32Array(im.data.buffer);
@@ -597,36 +613,54 @@ function sprite2(nombre) {
     dst[o] = e0; dst[o + 1] = e1; dst[o + w * 2] = e2; dst[o + w * 2 + 1] = e3;
   }
   c.putImageData(im, 0, 0);
-  return (_spr2[nombre] = cv);
+  return cv;
 }
 function icono(nombre, esc = 3, clase = '') {
   const cv = sprite(nombre);
-  const url = _url[nombre] || (_url[nombre] = sprite2(nombre).toDataURL());
+  const url = _url[nombre] || (_url[nombre] = sprite8(nombre).toDataURL());
   return `<img class="ico ${clase}" src="${url}" width="${cv.width * esc}" height="${cv.height * esc}" alt="">`;
 }
 
 /* ---------- Primitivas ---------- */
-// Se pinta en unidades de 125 px de ancho sobre un lienzo real del doble: medio píxel = 1 píxel real.
+// Se pinta en unidades (la escena mide 125 de ancho) sobre un lienzo a la resolución real de la pantalla.
+// PXK = píxeles reales por unidad (lo pone el juego). Todo se ajusta a píxeles reales: bordes nítidos, sin difuminar.
+let PXK = 2;
+const PET_RES = 6; // píxeles del sprite de la mascota por unidad de escena (dibujo vectorial)
 const m2 = (v) => Math.round(v * 2) / 2;
-function R(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(m2(x), m2(y), m2(w), m2(h)); }
-function disco(c, cx, cy, r, col) {
-  c.fillStyle = col;
-  const R2 = r * 2, X = m2(cx), Y = m2(cy);
-  for (let y = -R2; y <= R2; y++) { const w = Math.floor(Math.sqrt(R2 * R2 - y * y) + 0.35); c.fillRect(X - w / 2, Y + y / 2, (2 * w + 1) / 2, 0.5); }
+const snap = (v) => Math.round(v * PXK) / PXK;
+/* Estilo ilustración (1.6): formas lisas con bordes suavizados, esquinas redondeadas, degradados y contornos finos. */
+const TAU = Math.PI * 2;
+const esHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+const claro = (c, t = 0.16) => esHex(c) ? mezcla(c, '#ffffff', t) : c;
+const oscuro = (c, t = 0.1) => esHex(c) ? mezcla(c, '#000000', t) : c;
+function F(c, x, y, w, h) { c.fillRect(x, y, w, h); }
+function R(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+function forma(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, Math.max(0, r)); else c.rect(x, y, w, h); }
+function disco(c, cx, cy, r, col) { c.fillStyle = col; c.beginPath(); c.arc(cx, cy, r + 0.4, 0, TAU); c.fill(); }
+// Caja con degradado de arriba (más claro) a abajo, esquinas redondeadas y contorno fino
+function caja(c, x, y, w, h, col, ln = LN) {
+  const r = Math.min(1.6, w / 3, h / 3);
+  forma(c, x, y, w, h, r);
+  if (esHex(col) && h > 2) { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, claro(col, 0.14)); g.addColorStop(1, oscuro(col, 0.07)); c.fillStyle = g; }
+  else c.fillStyle = col;
+  c.fill();
+  if (ln) { c.lineWidth = 0.55; c.strokeStyle = ln; c.stroke(); }
 }
-function caja(c, x, y, w, h, col, ln = LN, g = 0.5) { R(c, x, y - g, w, h + 2 * g, ln); R(c, x - g, y, w + 2 * g, h, ln); R(c, x, y, w, h, col); }
-function trama(c, x, y, w, h, col, fase = 0) {
-  c.fillStyle = col;
-  const X = m2(x), Y = m2(y), W2 = Math.round(w * 2), H2 = Math.round(h * 2);
-  for (let j = 0; j < H2; j++) for (let i = (j + fase) % 2; i < W2; i += 2) c.fillRect(X + i / 2, Y + j / 2, 0.5, 0.5);
+// Antes era una trama de puntos; ahora un velo suave del color
+function trama(c, x, y, w, h, col) { c.globalAlpha = 0.42; R(c, x, y, w, h, col); c.globalAlpha = 1; }
+// Triángulo (tejados, árboles) con relleno y contorno
+function triangulo(c, x1, y1, x2, y2, x3, y3, col, ln = LN) {
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.closePath();
+  c.fillStyle = col; c.fill(); if (ln) { c.lineWidth = 0.6; c.lineJoin = 'round'; c.strokeStyle = ln; c.stroke(); }
 }
+function linea(c, pts, col, ancho = 0.6) { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.strokeStyle = col; c.lineWidth = ancho; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
 // Sprite suavizado dibujado a su tamaño en unidades (cx = centro, base = abajo)
-function dib(c, nombre, x, y) { const s = sprite(nombre); c.drawImage(sprite2(nombre), m2(x), m2(y), s.width, s.height); }
+function dib(c, nombre, x, y) { const s = sprite(nombre); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(sprite8(nombre), x, y, s.width, s.height); }
 function dibC(c, nombre, cx, base) { const s = sprite(nombre); dib(c, nombre, cx - s.width / 2, base - s.height); }
 function bandas(c, x, y, w, h, cols) {
-  const n = cols.length, bh = h / n;
-  cols.forEach((col, i) => R(c, x, y + Math.round(i * bh), w, Math.ceil(bh) + 1, col));
-  for (let i = 1; i < n; i++) trama(c, x, y + Math.round(i * bh), w, 2, cols[i - 1]);
+  const g = c.createLinearGradient(0, y, 0, y + h);
+  cols.forEach((col, i) => g.addColorStop(cols.length > 1 ? i / (cols.length - 1) : 0, col));
+  c.fillStyle = g; c.fillRect(x, y, w, h);
 }
 function centelleo(c, x, y, t, col = '#ffe08a') {
   if (((t / 280) | 0) % 2) { R(c, x, y - 1, 1, 3, col); R(c, x - 1, y, 3, 1, col); } else R(c, x, y, 1, 1, col);
@@ -656,7 +690,7 @@ function copos(c, W, H, t, n = 18, col = '#fffaf0') {
   for (let i = 0; i < n; i++) {
     const x0 = r() * W, v = 0.006 + r() * 0.01, off = r() * H;
     const y = (off + t * v) % H, x = (x0 + Math.sin(t / 900 + i) * 3 + W) % W;
-    R(c, x, y, 1, 1, col);
+    disco(c, x, y, 0.35 + (i % 3) * 0.12, col);
   }
 }
 
@@ -693,6 +727,7 @@ async function crearSpriteMascota(cfg, ancho, o) {
   const cv = document.createElement('canvas'); cv.width = ancho + 2; cv.height = h + 2;
   const c = cv.getContext('2d', { willReadFrequently: true });
   c.drawImage(img, 1, 1, ancho, h);
+  return cv; // 1.6: ilustración nítida, sin pixelar (el código de abajo era el pixelado anterior)
   const im = c.getImageData(0, 0, cv.width, cv.height), d = im.data;
   const opaco = new Uint8Array(cv.width * cv.height);
   for (let i = 0; i < opaco.length; i++) {
@@ -720,12 +755,14 @@ async function crearSpriteMascota(cfg, ancho, o) {
 // Dibuja la mascota con los pies en (x, y). sal = salto en píxeles.
 function dibMascota(c, cv, x, y, t, sal = 0, respira = true) {
   if (!cv) return;
-  // el sprite está hecho al doble: se dibuja a la mitad para que cada píxel real se vea
+  // el sprite tiene PET_RES píxeles por unidad: se dibuja a su tamaño en unidades, ajustado a píxeles reales
   const bob = respira && ((t / 520) | 0) % 2 ? 0.5 : 0;
-  const w = cv.width / 2, h = cv.height / 2;
-  c.fillStyle = 'rgba(58,42,36,.22)';
-  for (let i = 0; i < 3; i++) { const ww = w * (0.55 - i * 0.12); c.fillRect(m2(x - ww / 2), m2(y - 1 + i * 0.5), m2(ww), 0.5); }
-  c.drawImage(cv, m2(x - w / 2), m2(y - h + bob - sal), w, h);
+  const w = cv.width / PET_RES, h = cv.height / PET_RES;
+  const g = c.createRadialGradient(x, y - 0.6, 0, x, y - 0.6, w * 0.34);
+  g.addColorStop(0, 'rgba(58,42,36,.30)'); g.addColorStop(1, 'rgba(58,42,36,0)');
+  c.fillStyle = g; c.beginPath(); c.ellipse(x, y - 0.6, w * 0.34, 2.2, 0, 0, TAU); c.fill();
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(cv, x - w / 2, y - h + bob - sal, w, h);
 }
 
 /* ---------- Plantas ---------- */
@@ -769,15 +806,13 @@ function bancal(c, x, y, P, t) {
 
 /* ---------- Edificios y decorado ---------- */
 function granero(c, x, base, nieve) {
-  // tejado escalonado con contorno
-  for (let i = 0; i <= 14; i++) R(c, x - 3 + i, base - 22 - i, 32 - 2 * i, 1, LN);
-  R(c, x + 10, base - 37, 6, 1, LN);
-  for (let i = 0; i <= 13; i++) R(c, x - 2 + i, base - 22 - i, 30 - 2 * i, 1, '#5c1722');
-  if (nieve) for (let i = 0; i <= 13; i++) { R(c, x - 2 + i, base - 23 - i, 2, 1, PAL.w); R(c, x + 26 - i, base - 23 - i, 2, 1, PAL.w); }
+  // tejado a dos aguas
+  triangulo(c, x - 3, base - 21, x + 13, base - 37, x + 29, base - 21, '#5c1722');
+  if (nieve) linea(c, [[x - 2, base - 22], [x + 13, base - 36.4], [x + 28, base - 22]], PAL.w, 1.3);
   caja(c, x, base - 21, 26, 21, PAL.R);
   R(c, x, base - 15, 26, 1, '#9a3040');
   caja(c, x + 9, base - 11, 8, 11, '#f3e6d0');
-  for (let i = 0; i < 8; i++) { R(c, x + 9 + i, base - 11 + Math.round(i * 11 / 8), 1, 1, LN); R(c, x + 16 - i, base - 11 + Math.round(i * 11 / 8), 1, 1, LN); }
+  linea(c, [[x + 9.5, base - 10.5], [x + 16.5, base]], LN); linea(c, [[x + 16.5, base - 10.5], [x + 9.5, base]], LN);
   disco(c, x + 13, base - 26, 3, LN); disco(c, x + 13, base - 26, 2, '#f3e6d0');
 }
 function arbol(c, x, base, t, nieve) {
@@ -785,9 +820,9 @@ function arbol(c, x, base, t, nieve) {
   for (const [dx, dy, r] of [[-6, -20, 7], [6, -21, 7], [0, -28, 8]]) disco(c, x + dx, base + dy, r + 1, LN);
   disco(c, x - 6, base - 20, 7, '#6b9259'); disco(c, x + 6, base - 21, 7, '#6b9259'); disco(c, x, base - 28, 8, PAL.g);
   trama(c, x - 5, base - 33, 8, 4, PAL.l);
-  if (nieve) { R(c, x - 4, base - 37, 8, 1, PAL.w); R(c, x - 12, base - 27, 4, 1, PAL.w); R(c, x + 9, base - 28, 4, 1, PAL.w); }
+  if (nieve) { c.fillStyle = PAL.w; for (const [ex, ey, rx] of [[0, -35.5, 4], [-8, -26, 2.5], [10, -27, 2.5]]) { c.beginPath(); c.ellipse(x + ex, base + ey, rx, 1, 0, 0, TAU); c.fill(); } }
   const luces = ['#f6c544', '#e2557a', '#7cc0e8'];
-  [[-8, -18], [-2, -24], [5, -17], [9, -24], [0, -31], [-5, -28]].forEach(([dx, dy], i) => R(c, x + dx, base + dy, 1, 1, luces[(i + ((t / 600) | 0)) % 3]));
+  [[-8, -18], [-2, -24], [5, -17], [9, -24], [0, -31], [-5, -28]].forEach(([dx, dy], i) => disco(c, x + dx + 0.5, base + dy + 0.5, 0.5, luces[(i + ((t / 600) | 0)) % 3]));
 }
 function tablon(c, x, base) {
   caja(c, x + 3, base - 14, 2, 14, '#9a6a44'); caja(c, x + 21, base - 14, 2, 14, '#9a6a44');
@@ -809,17 +844,18 @@ function puesto(c, x, y, ids, t) {
 }
 function colinas(c, W, hz, luz) {
   const col = luz === 'noche' ? '#5a4d6a' : '#e6dccb', cima = luz === 'noche' ? '#cfc4dc' : PAL.w;
-  for (let x = 0; x < W; x++) {
-    const y = Math.round(hz - 7 - 4 * Math.sin(x / 9) - 3 * Math.sin(x / 4.3 + 1));
-    R(c, x, y, 1, hz - y + 2, col); R(c, x, y, 1, 1, cima);
-  }
+  const yDe = (x) => hz - 7 - 4 * Math.sin(x / 9) - 3 * Math.sin(x / 4.3 + 1);
+  c.beginPath(); c.moveTo(0, hz + 2);
+  for (let x = 0; x <= W; x += 0.5) c.lineTo(x, yDe(x));
+  c.lineTo(W, hz + 2); c.closePath(); c.fillStyle = col; c.fill();
+  c.beginPath(); for (let x = 0; x <= W; x += 0.5) (x ? c.lineTo(x, yDe(x)) : c.moveTo(x, yDe(x))); c.strokeStyle = cima; c.lineWidth = 0.9; c.stroke();
 }
 function prado(c, W, hz, B, luz) {
   const col = luz === 'noche' ? '#77846f' : luz === 'tarde' ? '#d8deb6' : '#dfe6c4';
   R(c, 0, hz, W, B - hz, col);
   trama(c, 0, hz, W, 2, luz === 'noche' ? '#5a4d6a' : '#e6dccb');
   const nv = luz === 'noche' ? '#c9cfd6' : PAL.w;
-  for (const [x, y, w] of [[4, 6, 18], [60, 3, 10], [96, 70, 14], [30, 108, 22], [2, 90, 10]]) { R(c, x, hz + y, w, 1, nv); R(c, x + 2, hz + y + 1, w - 4, 1, nv); }
+  c.fillStyle = nv; for (const [x, y, w] of [[4, 6, 18], [60, 3, 10], [96, 70, 14], [30, 108, 22], [2, 90, 10]]) { c.beginPath(); c.ellipse(x + w / 2, hz + y + 1, w / 2, 1.1, 0, 0, TAU); c.fill(); }
 }
 
 /* ---------- Escenas: devuelven zonas tocables y dónde va la mascota ---------- */
@@ -887,12 +923,11 @@ const ESCENAS = {
     caja(c, ax - 4, ab - 6, 8, 6, PAL.R);
     for (let i = 0; i < 3; i++) {
       const top = ab - 14 - i * 9, ancho = 20 - i * 5;
-      for (let j = 0; j < 9; j++) { const w = Math.round(ancho * (j + 1) / 9); R(c, ax - w / 2 - 1, top + j, w + 2, 1, LN); }
-      for (let j = 0; j < 8; j++) { const w = Math.round(ancho * (j + 1) / 9) - 1; R(c, ax - w / 2, top + j + 1, w, 1, j % 3 ? PAL.G : PAL.g); }
+      triangulo(c, ax - ancho / 2 - 1, top + 9, ax, top - 0.5, ax + ancho / 2 + 1, top + 9, i === 2 ? PAL.g : PAL.G);
     }
     dib(c, 'estrella', ax - 4, ab - 44);
     const luces = ['#f6c544', '#e2557a', '#7cc0e8', '#fffaf0'];
-    [[-5, -9], [4, -11], [-2, -17], [3, -21], [-4, -24], [1, -29], [-1, -33]].forEach(([dx, dy], i) => R(c, ax + dx, ab + dy, 1, 1, luces[(i + ((I.t / 500) | 0)) % 4]));
+    [[-5, -9], [4, -11], [-2, -17], [3, -21], [-4, -24], [1, -29], [-1, -33]].forEach(([dx, dy], i) => disco(c, ax + dx + 0.5, ab + dy + 0.5, 0.55, luces[(i + ((I.t / 500) | 0)) % 4]));
     if (I.apagada) {
       c.fillStyle = 'rgba(28,22,48,.62)'; c.fillRect(0, 0, W, B);
       R(c, 14, wy + 2, 30, 24, 'rgba(255,244,220,.10)');
@@ -935,7 +970,9 @@ const ESCENAS = {
     cielo(c, W, B - 12, I.luz, I.t);
     R(c, 0, B - 14, W, 14, PAL.n); trama(c, 0, B - 14, W, 14, PAL.m);
     R(c, 0, B - 15, W, 1, LN);
-    for (let x = 0; x < W; x++) { const y = 6 + Math.round(3 * Math.sin(x / W * Math.PI)); R(c, x, y, 1, 1, LN); if (x % 8 === 4) R(c, x, y + 1, 1, 2, ['#f6c544', '#e2557a', '#7cc0e8'][((x / 8 + I.t / 600) | 0) % 3]); }
+    const gy = (x) => 6 + 3 * Math.sin(x / W * Math.PI);
+    linea(c, Array.from({ length: 64 }, (_, i) => [i * W / 63, gy(i * W / 63)]), LN, 0.45);
+    for (let x = 4; x < W; x += 8) disco(c, x, gy(x) + 1.6, 0.9, ['#f6c544', '#e2557a', '#7cc0e8'][((x / 8 + I.t / 600) | 0) % 3]);
     const toldos = [[PAL.r, PAL.w], [PAL.G, PAL.w], [PAL.u, PAL.w]];
     const prod = [['zanahoria', 'tomate', 'fresa'], ['calabaza', 'maiz', 'uva'], ['sandia', 'girasol', 'pascua']];
     for (let s = 0; s < 3; s++) {
@@ -959,9 +996,8 @@ const ESCENAS = {
     for (const [x, techo, pared, tienda] of casas) {
       const base = suelo, w = 35, h = 24;
       caja(c, x, base - h, w, h, pared);
-      for (let j = 0; j < 10; j++) R(c, x - 2 + j * 2, base - h - 1 - j, w + 4 - j * 4, 1.5, LN);
-      for (let j = 0; j < 9; j++) R(c, x - 1 + j * 2, base - h - j, w + 2 - j * 4, 1, techo);
-      for (let j = 0; j < 9; j++) R(c, x - 1 + j * 2, base - h - j - 0.5, 2, 0.5, PAL.w);
+      triangulo(c, x - 2.5, base - h + 0.5, x + w / 2, base - h - 10, x + w + 2.5, base - h + 0.5, techo);
+      linea(c, [[x - 1.5, base - h - 0.3], [x + w / 2, base - h - 9.2], [x + w + 1.5, base - h - 0.3]], PAL.w, 1.1);
       caja(c, x + 14, base - 12, 7, 12, PAL.M); R(c, x + 19, base - 6, 1, 1, PAL.y);
       caja(c, x + 4, base - 18, 7, 6, luzVent); R(c, x + 7.5, base - 18, 0.5, 6, LN);
       caja(c, x + 24, base - 18, 7, 6, luzVent); R(c, x + 27.5, base - 18, 0.5, 6, LN);
@@ -986,10 +1022,10 @@ const ESCENAS = {
     // vecinos en la plaza
     const pos = [[36, B - 3], [90, B - 4], [112, B - 2]];
     (I.vecinos || []).forEach((vi, k) => {
-      const [x, y] = pos[k], spr = spriteMascota(VECINOS[vi], 64);
+      const [x, y] = pos[k], spr = spriteMascota(VECINOS[vi], 32 * PET_RES);
       if (!spr) return;
       dibMascota(c, spr, x, y, I.t + k * 337, 0, true);
-      zonas.push({ k: 'vecino', i: vi, x: x - 16, y: y - spr.height / 2, w: 32, h: spr.height / 2 });
+      zonas.push({ k: 'vecino', i: vi, x: x - 16, y: y - spr.height / PET_RES, w: 32, h: spr.height / PET_RES });
     });
     return { zonas, mascota: { x: 14, y: B - 3, ancho: 38 } };
   },
@@ -1005,8 +1041,8 @@ const ESCENAS = {
     caja(c, 10, ey - 8, 6, 8, PAL.r); caja(c, 18, ey - 6, 8, 6, PAL.b); disco(c, 31, ey - 4, 3, PAL.y);
     caja(c, 11, ey + 10, 10, 8, PAL.g); caja(c, 24, ey + 12, 10, 6, PAL.v);
     // cometa en la pared
-    for (let j = 0; j < 8; j++) { R(c, 100 - j, ey + j, 2 * j + 1, 1, j % 2 ? PAL.P : PAL.p); R(c, 100 - j, ey + 15 - j, 2 * j + 1, 1, j % 2 ? PAL.P : PAL.p); }
-    R(c, 100, ey + 16, 1, 10, LN);
+    triangulo(c, 92.5, ey + 7.5, 100.5, ey - 0.5, 108.5, ey + 7.5, PAL.P); triangulo(c, 92.5, ey + 7.5, 100.5, ey + 16, 108.5, ey + 7.5, PAL.p);
+    linea(c, [[100.5, ey + 16], [99, ey + 20], [101.5, ey + 23], [100, ey + 27]], LN, 0.5);
     // suelo
     R(c, 0, suelo, W, B - suelo, PAL.m);
     for (let y = suelo + 5; y < B; y += 6) R(c, 0, y, W, 1, '#9a6a44');
