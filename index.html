@@ -29,12 +29,23 @@
   .boton:focus-visible{outline:2px solid var(--texto);outline-offset:3px}
   .principal{background:var(--acento);color:var(--sobre);box-shadow:0 8px 24px rgba(0,0,0,.25)}
   .secundario{border:1px solid var(--acento);color:var(--texto)}
+  .pareja{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pareja .boton{padding:14px 10px;font-size:18px}
   .aviso{margin:4px 0 0;font:italic 400 16px/1.3 var(--f);color:var(--suave)}
   .barra{width:120px;height:2px;border-radius:2px;background:color-mix(in srgb,var(--texto) 18%,transparent);overflow:hidden}
   .barra i{display:block;height:100%;width:100%;background:var(--acento);transform-origin:left;animation:carga 6s linear forwards}
   @keyframes carga{from{transform:scaleX(0)}to{transform:scaleX(1)}}
   @media (prefers-reduced-motion:reduce){.barra{display:none}}
 </style>
+<script>
+  // En el ordenador, la web se enseña dentro de un marco de móvil (marco.html).
+  (function () {
+    var movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    if (movil || window.top !== window || window.innerWidth < 700) return;
+    var p = location.pathname;
+    location.replace(p.slice(0, p.lastIndexOf('/') + 1) + 'marco.html?u=' + encodeURIComponent('index.html' + location.search + location.hash));
+  })();
+</script>
 <script src="dias.js"></script>
 </head>
 <body>
@@ -45,7 +56,10 @@
   <p class="fecha" id="fecha">—</p>
   <div class="botones">
     <a class="boton principal" id="irRamo" href="#">Ver el ramo de hoy</a>
-    <a class="boton secundario" href="adviento/">Calendario de Adviento</a>
+    <div class="pareja">
+      <a class="boton secundario" href="adviento/">Calendario</a>
+      <a class="boton secundario" href="album/">Álbum de fotos</a>
+    </div>
   </div>
   <p class="aviso" id="aviso">El ramo se abre solo en unos segundos</p>
   <div class="barra" id="barra"><i></i></div>

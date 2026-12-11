@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ramo del día</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12070c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap">
+<style>
+  /* En el ordenador, la web se enseña dentro de un móvil, tal y como se ve en el teléfono. */
+  html,body{margin:0;height:100%}
+  body{display:flex;align-items:center;justify-content:center;gap:72px;overflow:hidden;color:#f3ead8;
+    --f:"Cormorant Garamond","Iowan Old Style",Georgia,serif;font-family:var(--f);
+    background:radial-gradient(ellipse at 28% 22%,#43192a,#170910 58%,#0d0508)}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+    background:radial-gradient(circle at 78% 18%,rgba(212,175,55,.16),transparent 22%),radial-gradient(circle at 12% 82%,rgba(201,55,75,.14),transparent 26%)}
+  .texto{position:relative;max-width:280px}
+  .texto small{display:block;font:600 12px/1 var(--f);letter-spacing:.34em;text-transform:uppercase;color:#d9a35f}
+  .texto h1{margin:16px 0 14px;font:italic 500 58px/1 var(--f)}
+  .texto p{margin:0;font:italic 400 21px/1.45 var(--f);color:rgba(243,234,216,.72)}
+  .hueco{position:relative;width:414px;height:868px;flex:none}
+  .movil{position:absolute;left:0;top:0;width:414px;height:868px;box-sizing:border-box;padding:12px;border-radius:58px;transform-origin:0 0;
+    background:linear-gradient(150deg,#34343a,#0c0c0f 55%,#26262b);
+    box-shadow:0 0 0 1.5px #4a4a52,0 50px 110px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.07)}
+  .movil iframe{display:block;width:390px;height:844px;border:0;border-radius:46px;background:#000}
+  @media (max-width:860px){.texto{display:none}}
+</style>
+</head>
+<body>
+<div class="texto">
+  <small>Ramo del día</small>
+  <h1>Buenos días</h1>
+  <p>Está hecho para el móvil. Aquí lo ves dentro de su teléfono: toca, abre las casas y pasea por el menú de abajo.</p>
+</div>
+<div class="hueco" id="hueco"><div class="movil" id="movil"><iframe id="app" title="Ramo del día" allow="fullscreen"></iframe></div></div>
+<script>
+(function () {
+  'use strict';
+  var movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  // Solo páginas de esta web.
+  var u = new URLSearchParams(location.search).get('u') || 'index.html';
+  if (!/^(index\.html|dias\/\d{4}-\d{2}-\d{2}\.html|adviento\/(index\.html)?|album\/(index\.html)?)([?#][^\s]*)?$/.test(u)) u = 'index.html';
+  if (movil) { location.replace(u); return; }
+  var app = document.getElementById('app'), base = location.pathname.replace(/[^\/]*$/, '');
+  app.src = u;
+  // Que la dirección de arriba siga a la página que se ve dentro (para recargar o compartir).
+  app.addEventListener('load', function () {
+    try {
+      var l = app.contentWindow.location;
+      if (l.pathname.indexOf(base) !== 0) return;
+      var dentro = l.pathname.slice(base.length) || 'index.html';
+      history.replaceState(null, '', 'marco.html?u=' + encodeURIComponent(dentro + l.search + l.hash));
+      document.title = app.contentDocument.title || 'Ramo del día';
+    } catch (e) { /* otra web: no se toca */ }
+  });
+  // El móvil se encoge si la ventana es pequeña.
+  function ajustar() {
+    var s = Math.min(1, (window.innerHeight - 40) / 868, (window.innerWidth - 40) / 414);
+    document.getElementById('movil').style.transform = 'scale(' + s + ')';
+    var h = document.getElementById('hueco'); h.style.width = 414 * s + 'px'; h.style.height = 868 * s + 'px';
+  }
+  window.addEventListener('resize', ajustar); ajustar();
+})();
+</script>
+</body>
+</html>

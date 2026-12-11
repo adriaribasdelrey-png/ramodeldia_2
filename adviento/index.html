@@ -21,14 +21,14 @@
   html,body{margin:0;height:100%;background:var(--noche);color:var(--nieve);overflow:hidden;overscroll-behavior:none;
     -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
   #pueblo{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer}
-  .cab{position:fixed;left:0;right:0;top:calc(66px + env(safe-area-inset-top,0px));z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;
+  .cab{position:fixed;left:0;right:0;top:calc(26px + env(safe-area-inset-top,0px));z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;
     text-align:center;pointer-events:none}
   .cab small{font:600 11px/1 var(--f);letter-spacing:.34em;text-transform:uppercase;color:var(--oro)}
   .cab h1{margin:0;font:italic 500 40px/1.05 var(--f);color:var(--nieve);text-shadow:0 0 24px rgba(255,210,122,.35)}
   .cab p{margin:0;font:italic 400 18px/1.3 var(--f);color:#c9d3ee}
-  .maqueta{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;
+  .maqueta{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:3;
     font:600 10px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--noche);background:var(--luz);padding:5px 9px;border-radius:999px}
-  .aviso{position:fixed;left:50%;bottom:calc(44px + env(safe-area-inset-bottom,0px));z-index:4;transform:translate(-50%,8px);
+  .aviso{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:4;transform:translate(-50%,8px);
     font:italic 400 18px/1.2 var(--f);color:var(--nieve);background:rgba(12,21,48,.82);padding:10px 18px;border-radius:999px;white-space:nowrap;
     border:1px solid rgba(212,175,55,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .3s,transform .3s}
   .aviso.on{opacity:1;transform:translate(-50%,0)}
@@ -162,6 +162,14 @@
     box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
   #torreCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
   #torrePie.mal #torreCuenta{color:#b3263a}
+  .distinta{position:relative;display:grid;gap:5px;padding:10px;aspect-ratio:1;border-radius:12px;overflow:hidden;
+    background:radial-gradient(circle at 50% 30%,#1c2c55,#0c1530);box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
+  .dist-bola{align-self:center;justify-self:center;width:86%;aspect-ratio:1;border:0;padding:0;border-radius:50%;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 75%,#000));
+    box-shadow:0 2px 4px rgba(0,0,0,.4)}
+  .dist-bola.mal{animation:errorBola .3s;--dx:0px;--dy:0px}
+  .dist-bola.bien{outline:3px solid #ffd27a;outline-offset:2px}
+  #distPie.mal #distTiempo{color:#b3263a}
   .palabra{position:relative}
   .pista{display:flex;justify-content:center;align-items:center;min-height:30px;margin:-4px 0 10px;text-align:center}
   .pista-btn{font:600 14px/1 var(--f);color:var(--burdeos);background:none;border:1px solid rgba(122,31,46,.45);border-radius:999px;padding:7px 14px;cursor:pointer}
@@ -196,9 +204,15 @@
   .solo p{margin:0;font:italic 400 19px/1.4 var(--f);color:var(--luz)}
 </style>
 <script>
-  // Solo móviles y tabletas: en ordenador se muestra un aviso.
-  window.ES_MOVIL = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-    (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  // Móvil, tableta y ordenador.
+  window.ES_MOVIL = true; // se abre en el móvil y en el ordenador
+  // En el ordenador la página se enseña dentro de un marco de móvil (marco.html, en la raíz de la web).
+  (function () {
+    var movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    if (movil || window.top !== window || window.innerWidth < 700) return;
+    var p = location.pathname, i = p.lastIndexOf('/', p.lastIndexOf('/') - 1);
+    location.replace(p.slice(0, i + 1) + 'marco.html?u=' + encodeURIComponent(p.slice(i + 1) + location.search + location.hash));
+  })();
 </script>
 </head>
 <body>
@@ -209,7 +223,6 @@
   <p id="cuenta">—</p>
 </header>
 <div class="maqueta" id="maqueta" hidden>Maqueta · como si fuera 1 de diciembre</div>
-<a class="volver" href="../">← Ramo del día</a>
 <section class="puerta" id="cuentaAtras" role="dialog" aria-modal="true" aria-labelledby="caTitulo" hidden>
   <div class="tarjeta">
     <button class="cerrar" id="caCerrar" type="button" aria-label="Cerrar">×</button>
@@ -291,6 +304,8 @@
         <div class="pista"><button class="pista-btn" id="palPistaBtn" type="button">Ver pista</button><span id="palPista" hidden></span></div>
         <div class="wordle" id="palRejilla"></div><div class="teclado" id="palTeclado"></div></div>
       <p class="rasca-pie" id="palPie" hidden aria-live="polite">Intento 1 de 6</p>
+      <div class="distinta" id="distinta" hidden aria-label="Bolas de colores: toca la que tiene un tono distinto"></div>
+      <div class="t-pie" id="distPie" hidden aria-live="polite"><span id="distRonda">Ronda 1 de 12</span><span id="distTiempo">60 s</span></div>
       <div class="torre" id="torre" hidden><canvas id="torreCv" aria-label="Torre de regalos: toca para soltar cada regalo encima del anterior"></canvas></div>
       <div class="t-pie" id="torrePie" hidden aria-live="polite"><span id="torreCuenta">0 de 16 regalos</span><span id="torreEstado">Toca para soltar</span></div>
     </div>
@@ -330,6 +345,7 @@ const DIAS = {
   8: { juego: 'bolas', vale: 'una cita sorpresa: yo lo organizo todo, tú eliges el día.' },
   9: { juego: 'palabra', vale: 'cocinar juntos una receta nueva.' },
   10: { juego: 'torre', vale: 'un álbum de fotos de nuestros momentos. Mañana lo tendrás.' },
+  11: { juego: 'distinta', vale: 'un día de «tú mandas»: tú eliges el plan, la comida y la peli.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -425,7 +441,7 @@ function copoSprite() {
 }
 
 function geometria() {
-  const y0 = H * 0.3, y1 = H * 0.985, filaH = (y1 - y0) / 6, colW = W / 4;
+  const y0 = H * 0.28, y1 = H - 80 * DPR, filaH = (y1 - y0) / 6, colW = W / 4;
   const orden = [7, 15, 2, 20, 11, 23, 5, 17, 1, 13, 9, 21, 18, 4, 24, 10, 14, 22, 6, 16, 3, 19, 12, 8];
   const r = rngF(24);
   CASAS = []; FILAS = [];
@@ -1016,9 +1032,62 @@ function abrirTarjeta(k) {
   juego.hidden = false; premio.hidden = true;
   const tipo = DIAS[k.n].juego;
   const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'],
-    bolas: ['bolas', 'bolasPie'], palabra: ['palabra', 'palPie'], torre: ['torre', 'torrePie'] };
+    bolas: ['bolas', 'bolasPie'], palabra: ['palabra', 'palPie'], torre: ['torre', 'torrePie'],
+    distinta: ['distinta', 'distPie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre, distinta }[tipo] || parejas)(k.n);
+}
+
+/* ---------- Juego: la bola distinta (12 rondas en 60 s; cada fallo resta 3 s) ---------- */
+function distinta(n) {
+  const RONDAS = 12, LIMITE = 60, CASTIGO = 3, TAM = [3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5];
+  document.getElementById('jSub').textContent = `En cada ronda hay una bola con un tono un poco distinto: encuéntrala. ${RONDAS} rondas en ${LIMITE} segundos; cada fallo te quita ${CASTIGO}.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('distinta'), pie = document.getElementById('distPie');
+  const rondaEl = document.getElementById('distRonda'), tiempoEl = document.getElementById('distTiempo');
+  let ronda = 0, fin = 0, reloj = 0, acabado = true;
+  pararJuego = () => { clearInterval(reloj); pararJuego = null; };
+  const quedan = () => Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+  function pintarRonda() {
+    const N = TAM[ronda], dif = 28 - ronda * 1.1, h = Math.floor(Math.random() * 360), s = 55 + Math.floor(Math.random() * 25), l = 42 + Math.floor(Math.random() * 12);
+    const raro = Math.floor(Math.random() * N * N), lRaro = l + (Math.random() < 0.5 ? dif : -dif * 0.8);
+    rondaEl.textContent = `Ronda ${ronda + 1} de ${RONDAS}`;
+    caja.style.gridTemplateColumns = `repeat(${N},1fr)`;
+    caja.replaceChildren(...Array.from({ length: N * N }, (_, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'dist-bola';
+      b.setAttribute('aria-label', 'Bola');
+      b.style.setProperty('--c', `hsl(${h} ${s}% ${i === raro ? lRaro : l}%)`);
+      b.addEventListener('click', () => tocar(b, i === raro));
+      return b;
+    }));
+  }
+  function empezar() {
+    ronda = 0; acabado = false; pie.classList.remove('mal'); fin = Date.now() + LIMITE * 1000; tiempoEl.textContent = `${LIMITE} s`;
+    pintarRonda();
+    reloj = setInterval(() => { tiempoEl.textContent = `${quedan()} s`; if (quedan() <= 0) perder(); }, 200);
+  }
+  function perder() {
+    acabado = true; clearInterval(reloj); pie.classList.add('mal'); tiempoEl.textContent = '0 s';
+    tapa(caja, `Se acabó el tiempo en la ronda ${ronda + 1}. La puerta sigue cerrada… ¡prueba otra vez!`, 'Volver a intentarlo', empezar);
+  }
+  function tocar(b, bien) {
+    if (acabado) return;
+    if (!bien) {
+      fin -= CASTIGO * 1000; tiempoEl.textContent = `${quedan()} s`;
+      b.classList.remove('mal'); void b.offsetWidth; b.classList.add('mal');
+      if (quedan() <= 0) perder();
+      return;
+    }
+    b.classList.add('bien'); ronda++;
+    if (ronda >= RONDAS) {
+      acabado = true; clearInterval(reloj); rondaEl.textContent = '¡Lo has conseguido!';
+      hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+      setTimeout(() => mostrarPremio(n), 1000);
+    } else { acabado = true; setTimeout(() => { acabado = false; pintarRonda(); }, 250); }
+  }
+  caja.style.gridTemplateColumns = 'repeat(3,1fr)'; caja.replaceChildren();
+  rondaEl.textContent = `Ronda 1 de ${RONDAS}`; tiempoEl.textContent = `${LIMITE} s`; pie.classList.remove('mal');
+  tapa(caja, '', 'Empezar', empezar);
 }
 
 /* ---------- Juego: torre de regalos (apilar 16; lo que sobresale se cae) ---------- */
@@ -1979,5 +2048,10 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fo
 requestAnimationFrame(frame);
 })();
 </script>
+<!-- Menú de abajo y galería «Ramos» -->
+<style>.puerta:not([hidden]) ~ .gr-nav{display:none}</style>
+<script>window.GALERIA_TEMA = { modo: 'noche', fondo: '#0c1530', fondo2: '#1c2c55', texto: '#f3ead8', acento: '#d4af37', suave: '#c9b98f', borde: 'rgba(212,175,55,.45)', celda: 'rgba(255,255,255,.06)', fTitulo: '"Cormorant Garamond",Georgia,serif', fTexto: '"Cormorant Garamond",Georgia,serif', tamTitulo: '46px', tamTexto: '19px' };</script>
+<script src="../dias.js"></script>
+<script src="../galeria.js"></script>
 </body>
 </html>

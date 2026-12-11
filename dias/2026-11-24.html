@@ -29,9 +29,15 @@
   @media (max-width:360px){.fecha{font-size:40px}}
 </style>
 <script>
-  // Solo móviles y tabletas: en ordenador se muestra un aviso.
-  window.ES_MOVIL = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-    (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  // Móvil, tableta y ordenador.
+  window.ES_MOVIL = true; // se abre en el móvil y en el ordenador
+  // En el ordenador la página se enseña dentro de un marco de móvil (marco.html, en la raíz de la web).
+  (function () {
+    var movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    if (movil || window.top !== window || window.innerWidth < 700) return;
+    var p = location.pathname, i = p.lastIndexOf('/', p.lastIndexOf('/') - 1);
+    location.replace(p.slice(0, i + 1) + 'marco.html?u=' + encodeURIComponent(p.slice(i + 1) + location.search + location.hash));
+  })();
 </script>
 </head>
 <body>

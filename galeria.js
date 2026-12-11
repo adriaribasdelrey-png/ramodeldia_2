@@ -1,6 +1,6 @@
-/* Galería «Ramos»: botón arriba a la derecha que abre una cuadrícula con todos los ramos.
-   Cada página de día define antes window.GALERIA_TEMA (colores, letras y tipo de fondo)
-   y carga ../dias.js (window.RAMOS) y este archivo. */
+/* Menú de abajo (Ramo · Ramos · Calendario · Álbum) y galería «Ramos» con todos los ramos.
+   Cada página (ramos del día, calendario y álbum, todas a un nivel de la raíz) define antes
+   window.GALERIA_TEMA (colores, letras y tipo de fondo) y carga ../dias.js (window.RAMOS) y este archivo. */
 (() => {
   'use strict';
   const T = Object.assign({
@@ -18,19 +18,17 @@
   const marco = PIXEL ? `box-shadow:0 0 0 2px ${T.celda},0 0 0 4px ${T.borde},4px 4px 0 4px rgba(0,0,0,.45);border-radius:0;`
                       : `border:1px solid ${T.borde};border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);`;
   const css = `
-  .gr-btn{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));z-index:50;
-    display:inline-flex;align-items:center;padding:8px 13px 9px;cursor:pointer;color:${T.texto};
-    font:400 ${PIXEL ? '18px' : '17px'}/1 ${T.fTexto};letter-spacing:${PIXEL ? '.02em' : '.08em'};
-    background:${PIXEL ? T.celda : 'color-mix(in srgb,' + T.fondo + ' 70%, transparent)'};
-    ${PIXEL ? 'border:0;' : 'backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);'}${PIXEL ? marco : `border:1px solid ${T.borde};border-radius:999px;`}
+  .gr-nav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;
+    display:flex;gap:2px;padding:5px;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;
+    background:${PIXEL ? T.celda : 'color-mix(in srgb,' + T.fondo + ' 80%, transparent)'};
+    ${PIXEL ? marco : `border:1px solid ${T.borde};border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);`}
     -webkit-tap-highlight-color:transparent}
+  .gr-nav a,.gr-nav button{flex:none;margin:0;padding:10px 13px 11px;border:0;background:none;cursor:pointer;text-decoration:none;white-space:nowrap;
+    color:${T.texto};font:400 ${PIXEL ? '15px' : '16px'}/1 ${T.fTexto};letter-spacing:.03em;border-radius:${PIXEL ? '0' : '999px'};transition:background .15s,color .15s}
+  .gr-nav .gr-act{background:${T.acento};color:${T.fondo}}
+  .gr-nav a:active,.gr-nav button:active{transform:translateY(1px)}
   .gr canvas{position:static;left:auto;top:auto;transform:none;margin:0}
-  .gr-adv{top:auto;right:auto;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
-    text-decoration:none;font-size:18px;white-space:nowrap;padding:10px 20px 11px;
-    color:${T.fondo};background:${T.acento};${PIXEL ? '' : 'border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.22);'}}
-  .gr-adv:active{transform:translate(-50%,1px)}
-  .gr-btn:active{transform:translate(1px,1px)}
-  .gr-btn:focus-visible,.gr-cerrar:focus-visible,.gr-celda:focus-visible{outline:2px solid ${T.acento};outline-offset:3px}
+  .gr-nav a:focus-visible,.gr-nav button:focus-visible,.gr-cerrar:focus-visible,.gr-celda:focus-visible{outline:2px solid ${T.acento};outline-offset:3px}
   .gr{position:fixed;inset:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;background:${T.fondo};color:${T.texto}}
   .gr[hidden]{display:none!important}
   .gr .gr-fondo{position:fixed;inset:0;left:0;top:0;transform:none;width:100%;height:100%;display:block;pointer-events:none;${PIXEL ? 'image-rendering:pixelated;' : ''}}
@@ -61,18 +59,25 @@
   .gr-nada:active{transform:none}
   .gr-ley{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin:0;font:italic 400 ${T.tamTexto}/1.3 ${T.fTexto};color:${T.suave}}
   .gr-ley i{font-style:normal;color:${T.acento}}
-  @media (prefers-reduced-motion:reduce){.gr-celda,.gr-btn{transition:none}}`;
+  @media (prefers-reduced-motion:reduce){.gr-celda,.gr-nav a,.gr-nav button{transition:none}}`;
   const st = document.createElement('style');
   st.textContent = css;
   document.head.append(st);
 
-  /* ---------- Estructura ---------- */
+  /* ---------- Estructura: menú de abajo ---------- */
+  const SECCION = /\/adviento\//.test(location.pathname) ? 'cal' : /\/album\//.test(location.pathname) ? 'album' : 'ramo';
+  const nav = document.createElement('nav'); nav.className = 'gr-nav'; nav.setAttribute('aria-label', 'Menú');
+  const enlace = (texto, href, k) => {
+    const a = document.createElement('a'); a.href = href; a.textContent = texto;
+    if (k === SECCION) { a.className = 'gr-act'; a.setAttribute('aria-current', 'page'); }
+    nav.append(a); return a;
+  };
+  const irRamo = enlace('Ramo', '../index.html', 'ramo');
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'gr-btn'; btn.setAttribute('aria-haspopup', 'dialog');
-  btn.textContent = 'Ramos';
-  // Botón del calendario de Adviento, vestido con los colores del ramo del día.
-  const adv = document.createElement('a');
-  adv.className = 'gr-btn gr-adv'; adv.href = '../adviento/'; adv.textContent = 'Calendario de Adviento';
+  btn.type = 'button'; btn.setAttribute('aria-haspopup', 'dialog'); btn.textContent = 'Ramos';
+  nav.append(btn);
+  enlace('Calendario', '../adviento/', 'cal');
+  enlace('Álbum', '../album/', 'album');
 
   const gal = document.createElement('section');
   gal.className = 'gr'; gal.hidden = true;
@@ -94,10 +99,10 @@
   ley.append(l1, l2);
   pag.append(cab, bloques, ley);
   gal.append(fondo, pag);
-  document.body.append(btn, adv, gal);
+  document.body.append(nav, gal);
 
-  // Que tocar los botones o la galería no reinicie la animación de debajo.
-  for (const el of [btn, adv, gal]) for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown']) el.addEventListener(ev, (e) => e.stopPropagation());
+  // Que tocar el menú o la galería no reinicie la animación de debajo.
+  for (const el of [nav, gal]) for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown']) el.addEventListener(ev, (e) => e.stopPropagation());
 
   /* ---------- Datos ---------- */
   const p2 = (n) => String(n).padStart(2, '0');
@@ -107,6 +112,13 @@
   const hoy = iso(ahora);
   const ramos = new Map((Array.isArray(window.RAMOS) ? window.RAMOS : []).filter((r) => r && r.fecha).map((r) => [r.fecha, r]));
   const dia = (i) => new Date(INICIO[0], INICIO[1] - 1, INICIO[2] + i);
+  // «Ramo» lleva al ramo de hoy (o al último que haya salido).
+  let ultimo = '';
+  for (const f of [...ramos.keys()].sort()) if (f <= hoy) ultimo = f;
+  if (ultimo) {
+    irRamo.href = `../dias/${ultimo}.html`;
+    if (SECCION === 'ramo' && !location.pathname.endsWith(`/${ultimo}.html`)) { irRamo.classList.remove('gr-act'); irRamo.removeAttribute('aria-current'); }
+  }
 
   /* ---------- Miniaturas: cada una en el estilo de su propio ramo ---------- */
   const ICONO = ['..p.p.p..', '.ppppppp.', '.ppcccpp.', 'pppcccppp', '.ppcccpp.', '.ppppppp.', '.l..l..l.', '..llllll.', '....l....'];
@@ -163,7 +175,7 @@
         salidos++;
         const a = document.createElement('a');
         a.className = 'gr-celda' + (f === hoy ? ' gr-hoy' : '');
-        a.href = `${f}.html`;
+        a.href = `../dias/${f}.html`;
         a.title = `${d.getDate()} de ${MES[d.getMonth()]} · ${r.estilo || ''}`;
         a.setAttribute('aria-label', `Ramo del ${d.getDate()} de ${MES[d.getMonth()]}`);
         const n = document.createElement('span'); n.className = 'gr-num'; n.textContent = String(d.getDate());
