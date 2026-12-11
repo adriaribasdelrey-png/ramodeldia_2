@@ -936,7 +936,23 @@ function hojaRegistro() {
 }
 function hojaAjustes() {
   return `<div class="fila col">${btn('novedades', 'Novedades')}<a class="btn sec" href="../diario.html">Ir al diario</a>${btn('reiniciar', 'Empezar de nuevo', '', 'sec peligro')}</div>
-    <p class="nota">Versión ${VERSION}. La partida se guarda en este móvil.</p>`;
+    <p class="nota">Versión ${VERSION}. La partida se guarda sola en este móvil y en este navegador.</p>
+    <h4 class="sub">Pasar la partida a otro móvil</h4>
+    <p class="nota">Copia tu código y pégalo en el otro móvil, en «Cargar una partida». También sirve como copia de seguridad: guárdalo en una nota.</p>
+    <div class="fila col">${btn('copiarPartida', 'Copiar mi partida')}</div>
+    <textarea id="codigoPartida" class="codigo" rows="3" placeholder="Pega aquí un código de partida" aria-label="Código de partida"></textarea>
+    <div class="fila col">${btn('cargarPartida', 'Cargar una partida', '', 'sec')}</div>`;
+}
+/* ---------- Código de partida: la partida entera en texto, para llevarla a otro móvil ---------- */
+const PREFIJO_CODIGO = 'MASCOTA1:';
+const codigoDe = (g) => PREFIJO_CODIGO + btoa(unescape(encodeURIComponent(JSON.stringify(g))));
+function partidaDeCodigo(txt) {
+  try {
+    const t = String(txt).replace(/\s+/g, '');
+    if (!t.startsWith(PREFIJO_CODIGO)) return null;
+    const g = JSON.parse(decodeURIComponent(escape(atob(t.slice(PREFIJO_CODIGO.length)))));
+    return g && g.pet && ESPECIES[g.pet.especie] ? g : null;
+  } catch (e) { return null; }
 }
 function procesarCola() {
   if (!hoja.hidden || !COLA.length) return;
@@ -1089,6 +1105,21 @@ const ACC = {
     aviso(`Te da 1 × ${nombreDe(d.id).toLowerCase()}.`);
   },
   comprarObj(d) { const O = OBJETOS[d.id]; if (S.corazones >= O.precio) { S.corazones -= O.precio; S.inv[d.id] = (S.inv[d.id] || 0) + 1; aviso(`Comprado: ${O.n.toLowerCase()}. Regálalo en el pueblo.`); } },
+  async copiarPartida() {
+    guardar();
+    const cod = codigoDe(S), ta = document.getElementById('codigoPartida');
+    if (ta) { ta.value = cod; }
+    try { await navigator.clipboard.writeText(cod); aviso('Código copiado. Pégalo en el otro móvil.'); }
+    catch (e) { if (ta) { ta.focus(); ta.select(); } aviso('Mantén pulsado el código para copiarlo.'); }
+  },
+  cargarPartida() {
+    const ta = document.getElementById('codigoPartida'), g = partidaDeCodigo(ta && ta.value);
+    if (!g) return aviso('Ese código no es válido. Cópialo entero.');
+    if (!confirm(`¿Cargar la partida de ${g.pet.nombre || 'tu mascota'}? Se sustituirá la de este móvil.`)) return;
+    ENVIVO = false; S = null;
+    try { localStorage.setItem(CLAVE_PARTIDA, JSON.stringify(g)); } catch (e) { return aviso('No se ha podido guardar en este móvil.'); }
+    location.reload();
+  },
   familia() { abrirHoja('Familia', hojaFamilia); },
   declararse(d) {
     const i = +d.i;
@@ -1187,6 +1218,7 @@ document.addEventListener('click', (e) => {
   const f = ACC[b.dataset.a];
   if (!f) return;
   f(b.dataset);
+  if (!S) return; // se está cargando otra partida
   refrescar(); guardar();
 });
 
