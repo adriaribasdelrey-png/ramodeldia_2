@@ -185,6 +185,8 @@
   .vale::before{content:"";position:absolute;inset:7px 16px;border:1px dashed rgba(122,31,46,.45);border-radius:4px;pointer-events:none}
   .vale small{display:block;font:600 11px/1 var(--f);letter-spacing:.3em;text-transform:uppercase;color:var(--oro2);margin-bottom:8px}
   .vale span{font:italic 500 21px/1.35 var(--f)}
+  .ir-enlace{display:inline-block;padding:13px 26px;background:var(--burdeos);color:#fff;border-radius:999px;font:600 16px/1 var(--f);text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+  .ir-enlace:focus-visible{outline:3px solid var(--oro2);outline-offset:3px}
   .premio.entra>*{animation:sube .6s cubic-bezier(.2,.8,.2,1) both}
   .premio.entra>*:nth-child(2){animation-delay:.18s}
   @keyframes sube{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -312,6 +314,7 @@
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
       <div class="vale"><small>Vale por</small><span id="pVale"></span></div>
+      <a class="ir-enlace" id="pEnlace" hidden></a>
     </div>
   </div>
 </section>
@@ -346,6 +349,7 @@ const DIAS = {
   9: { juego: 'palabra', vale: 'cocinar juntos una receta nueva.' },
   10: { juego: 'torre', vale: 'un álbum de fotos de nuestros momentos. Mañana lo tendrás.' },
   11: { juego: 'distinta', vale: 'un día de «tú mandas»: tú eliges el plan, la comida y la peli.' },
+  12: { juego: 'mascota', vale: 'una mascota hecha para ti: créala, cuídala y lleva tu granja.', enlace: ['../mascota/', 'Conocer a tu mascota'] },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1029,6 +1033,10 @@ function abrirTarjeta(k) {
   document.getElementById('pTitulo').textContent = `Día ${k.n}`;
   puerta.hidden = false; puerta.classList.remove('entra'); void puerta.offsetWidth; puerta.classList.add('entra');
   if (hechos.has(k.n)) return mostrarPremio(k.n);
+  if (DIAS[k.n].juego === 'mascota') { // el regalo es el propio juego: se abre directamente
+    hechos.add(k.n); try { localStorage.setItem('adviento-' + k.n, 'hecho'); } catch (e) { /* sin almacenamiento */ }
+    return mostrarPremio(k.n);
+  }
   juego.hidden = false; premio.hidden = true;
   const tipo = DIAS[k.n].juego;
   const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'],
@@ -1950,6 +1958,9 @@ function mostrarPremio(n) {
   premio.classList.remove('entra'); void premio.offsetWidth; premio.classList.add('entra');
   document.getElementById('pMsg').hidden = true; // solo el premio, sin mensaje
   document.getElementById('pVale').textContent = DIAS[n].vale;
+  const a = document.getElementById('pEnlace'), en = DIAS[n].enlace;
+  a.hidden = !en;
+  if (en) { a.href = en[0]; a.textContent = en[1]; }
 }
 // Parejas difícil: 8 parejas y un máximo de intentos; si se acaban, se baraja de nuevo.
 const LIMITE_INTENTOS = 20;
