@@ -240,13 +240,22 @@
   .cabecera.vecino canvas.retrato{width:60px}
   .globo{background:#fffaf0;border:3px solid #5b3a24;padding:8px 10px;margin:8px 0;font-weight:800}
   .centrada{text-align:center}
+  /* Familia */
+  .tarjeta.pareja{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:8px 0;text-align:left}
+  .tarjeta.pareja b{display:flex;align-items:center;gap:6px}
+  .citas{display:grid;gap:6px}.citas .btn{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+  .citas .btn small{font:800 12px var(--tx);opacity:.85}
+  .prog.amor i{background:#e2557a}
+  .barras-cria{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;margin:8px 0;font-weight:800;font-size:14px}
+  .barras-cria span{display:flex;align-items:center;gap:4px}
+  .nombre-cria input{flex:1;min-width:0;font:800 16px var(--tx);padding:8px;border:3px solid #5b3a24;background:#fffaf0;color:var(--tinta)}
 </style>
 </head>
 <body>
   <!-- Crear la mascota -->
   <section id="crear" hidden>
     <header class="c-cab">
-      <a href="../adviento/">‹ Calendario</a>
+      <a href="../diario.html">‹ Diario</a>
       <span class="marca">Tu mascota</span>
       <button class="btn mini sec" id="cAzar" type="button">Al azar</button>
     </header>

@@ -1,8 +1,16 @@
 /* Datos de «Tu mascota». Para una actualización: sube VERSION, añade una entrada en NOVEDADES
    y añade aquí cultivos, comidas, ropa o vecinos nuevos. Las partidas guardadas se conservan. */
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const NOVEDADES = [
+  { v: '1.4.0', titulo: 'Pareja y familia', puntos: [
+    'Con 8 corazones de amistad y el colgante de corazón (Joyería), puedes declararte a un vecino.',
+    'Si acepta, sois pareja: salid de cita (paseo, cena o patinaje) para que crezca el amor.',
+    'Compra la casa grande (Mercado › Mejoras) para vivir juntos: tu pareja riega la granja cada mañana.',
+    'Con mucho amor podéis tener una cría que mezcla rasgos de los dos.',
+    'La cría crece en días reales: bebé, pequeña y adulta. Dale biberón y juega con ella.',
+    'De adulta ayuda en la granja: recoge sola las cosechas que estén listas.',
+  ] },
   { v: '1.3.0', titulo: 'El pueblo', puntos: [
     'Nueva sala: el Pueblo. Por la mañana y la tarde hay vecinos en la plaza; de noche duermen.',
     'Haz amigos: habla con ellos cada día, jugad juntos, cumple sus encargos y hazles regalos.',
@@ -68,6 +76,7 @@ const MEJORAS = {
   cama: { n: 'Cama mullida', precio: 120, nv: 3, ico: 'sueno', txt: 'Al dormir recupera el sueño un 30 % más rápido.' },
   cesta: { n: 'Cesta grande', precio: 150, nv: 4, ico: 'granja', txt: 'Trabajando cosecha y vende un 25 % más rápido.' },
   cartel: { n: 'Cartel del puesto', precio: 200, nv: 6, ico: 'mercado', txt: 'El puesto cobra un 10 % más.' },
+  casagrande: { n: 'Casa grande', precio: 600, nv: 4, ico: 'casa', txt: 'Para vivir con tu pareja y formar una familia.' },
   horno: { n: 'Horno', precio: 150, nv: 3, ico: 'pastel', txt: 'Para pasteles y tartas: las recetas de horno.' },
 };
 
@@ -185,3 +194,26 @@ const TESOROS = {
   catalejo: 'Catalejo de estrellas', hueso: 'Hueso de chocolate', cascabel: 'Cascabel de plata',
 };
 const JOYERIA_SEMANA = 3; // objetos de joyería a la vez (además del colgante)
+
+
+/* ===================== Pareja y familia (1.4) ===================== */
+const PAREJA = {
+  corazones: 8,          // amistad mínima para declararse (y hace falta el colgante)
+  amorVivir: 50,         // amor para vivir juntos (y la casa grande)
+  amorCria: 70,          // amor para tener una cría
+  diasCria: 2,           // días viviendo juntos antes de poder tener una cría
+  olvido: 3, baja: 4,    // si pasan más de 3 días sin cita, el amor baja 4 al día
+};
+const CITAS = {
+  paseo: { n: 'Paseo por la nieve', precio: 0, amor: 8, efecto: { feliz: 10, sueno: -5 } },
+  patinaje: { n: 'Patinaje sobre hielo', precio: 20, amor: 12, efecto: { feliz: 20, sueno: -12 } },
+  cena: { n: 'Cena a la luz de las velas', precio: 30, amor: 15, efecto: { feliz: 15, hambre: 30 } },
+};
+// La cría: etapas por días de vida (desde, nombre, tamaño en la casa)
+const CRIA = {
+  etapas: [[0, 'Bebé', 28], [3, 'Pequeña', 38], [7, 'Adulta', 48]],
+  baja: { hambre: 100 / (16 * 60), feliz: 100 / (24 * 60) },
+  biberon: 35,   // hambre que sube un biberón (gasta 1 leche)
+  jugar: 25,     // felicidad al jugar con ella
+  nombres: ['Copito', 'Bolita', 'Canela', 'Piñón', 'Nube', 'Chispa', 'Galleta', 'Trufa'],
+};

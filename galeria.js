@@ -23,8 +23,8 @@
     background:${PIXEL ? T.celda : 'color-mix(in srgb,' + T.fondo + ' 80%, transparent)'};
     ${PIXEL ? marco : `border:1px solid ${T.borde};border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);`}
     -webkit-tap-highlight-color:transparent}
-  .gr-nav a,.gr-nav button{flex:none;margin:0;padding:10px 13px 11px;border:0;background:none;cursor:pointer;text-decoration:none;white-space:nowrap;
-    color:${T.texto};font:400 ${PIXEL ? '15px' : '16px'}/1 ${T.fTexto};letter-spacing:.03em;border-radius:${PIXEL ? '0' : '999px'};transition:background .15s,color .15s}
+  .gr-nav a,.gr-nav button{flex:none;margin:0;padding:10px clamp(5px,1.5vw,13px) 11px;border:0;background:none;cursor:pointer;text-decoration:none;white-space:nowrap;
+    color:${T.texto};font:400 ${PIXEL ? 'clamp(13px,3.7vw,15px)' : 'clamp(14px,3.9vw,16px)'}/1 ${T.fTexto};letter-spacing:.01em;border-radius:${PIXEL ? '0' : '999px'};transition:background .15s,color .15s}
   .gr-nav .gr-act{background:${T.acento};color:${T.fondo}}
   .gr-nav a:active,.gr-nav button:active{transform:translateY(1px)}
   .gr canvas{position:static;left:auto;top:auto;transform:none;margin:0}
@@ -72,7 +72,8 @@
     if (k === SECCION) { a.className = 'gr-act'; a.setAttribute('aria-current', 'page'); }
     nav.append(a); return a;
   };
-  const irRamo = enlace('Ramo', '../index.html', 'ramo');
+  enlace('Mascota', '../mascota/', 'mascota');
+  const irRamo = enlace('Ramo', '../diario.html', 'ramo');
   const btn = document.createElement('button');
   btn.type = 'button'; btn.setAttribute('aria-haspopup', 'dialog'); btn.textContent = 'Ramos';
   nav.append(btn);

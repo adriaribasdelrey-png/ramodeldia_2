@@ -544,6 +544,16 @@ kRuRRRRuRk
 kRRRuuRRRk
 kRuRRRRuRk
 kkkkkkkkkk`,
+  libro: `
+kkkkkkkkk.
+kRRRRRRRkk
+kRwwwwwRkw
+kRRRRRRRkw
+kRRuuuRRkw
+kRRRRRRRkw
+kRRRRRRRkw
+kkkkkkkkkw
+.wwwwwwwww`,
   colgante: `
 k.......k
 .k.....k.

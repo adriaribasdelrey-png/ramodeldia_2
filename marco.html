@@ -41,8 +41,8 @@
   'use strict';
   var movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
   // Solo páginas de esta web.
-  var u = new URLSearchParams(location.search).get('u') || 'index.html';
-  if (!/^(index\.html|dias\/\d{4}-\d{2}-\d{2}\.html|adviento\/(index\.html)?|album\/(index\.html)?|mascota\/(index\.html)?)([?#][^\s]*)?$/.test(u)) u = 'index.html';
+  var u = new URLSearchParams(location.search).get('u') || 'mascota/';
+  if (!/^(index\.html|diario\.html|dias\/\d{4}-\d{2}-\d{2}\.html|adviento\/(index\.html)?|album\/(index\.html)?|mascota\/(index\.html)?)([?#][^\s]*)?$/.test(u)) u = 'mascota/';
   if (movil) { location.replace(u); return; }
   var app = document.getElementById('app'), base = location.pathname.replace(/[^\/]*$/, '');
   app.src = u;

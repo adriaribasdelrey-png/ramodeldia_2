@@ -42,7 +42,7 @@ function estadoBase(pet) {
     b: { hambre: 70, sed: 65, sueno: 90, feliz: 90 }, corazones: 100, xp: 0, nivel: 1,
     inv: { zanahoria: 3, galleta: 2, leche: 1, harina: 1, huevo: 1 },
     cocina: { fogon: null, horno: null }, recetas: ['tortitas'], xpCocina: 0,
-    amigos: {}, tesoros: [],
+    amigos: {}, tesoros: [], pareja: null, cria: null,
     ropa: pet.complemento && pet.complemento !== 'ninguno' ? [pet.complemento] : [], mejoras: {},
     parcelas: Array.from({ length: 6 }, () => ({ c: null })),
     durmiendo: false, trabajo: null, puesto: {}, agua: { n: AGUA.cubos, t },
@@ -88,6 +88,14 @@ function minuto(m) {
   for (const k in b) b[k] = Math.max(0, Math.min(100, b[k]));
   if (dorm && b.sueno >= 100) { S.durmiendo = false; registrar(`${S.pet.nombre} se ha despertado descansada.`); }
   if (S.trabajo) minutoTrabajo(m);
+  if (S.cria) {
+    const cb = S.cria.b;
+    cb.hambre = Math.max(0, cb.hambre - CRIA.baja.hambre);
+    cb.feliz = Math.max(0, cb.feliz - CRIA.baja.feliz * (cb.hambre < 25 ? 2 : 1));
+    // de adulta, cada hora recoge las cosechas que estén listas
+    if (etapaCria() === 2 && Math.floor(m / MIN) % 60 === 0)
+      for (let i = 0; i < nParcelas(); i++) if (S.parcelas[i].c && lista(S.parcelas[i], m)) { const C = cosechar(i, m); registrar(`${S.cria.cfg.nombre} ha recogido ${C.n.toLowerCase()} en la granja.`); }
+  }
 }
 
 /* ===================== Niveles y contadores ===================== */
@@ -210,6 +218,22 @@ function revisarDia() {
   S.encargos = generarEncargos(hoy);
   S.misiones = generarMisiones(hoy);
   S.cont = {}; S.juegosHoy = 0;
+  if (habia && S.pareja) {
+    const P = S.pareja;
+    if (indiceDia(hoy) - indiceDia(P.cita || P.desde) > PAREJA.olvido) P.amor = Math.max(0, P.amor - PAREJA.baja);
+    if (P.juntos) {
+      let n = 0;
+      for (let i = 0; i < nParcelas(); i++) { const p = S.parcelas[i]; if (p.c && !p.r) { p.r = true; n++; } }
+      if (n) registrar(`${nombreCorto(P.i)} ha regado ${n} ${n === 1 ? 'bancal' : 'bancales'} esta mañana.`);
+    }
+    if (P.criaPedida && !S.cria) { S.cria = crearCria(); P.criaPedida = ''; COLA.push(['nacimiento']); }
+  }
+  if (habia && S.cria && S.cria.nace !== hoy) {
+    const C = S.cria, antes = etapaCria();
+    if (C.b.hambre >= 30 && C.b.feliz >= 30) C.dias++;
+    else registrar(`${C.cfg.nombre} no ha crecido hoy: necesita más biberones y juegos.`);
+    if (etapaCria() > antes) registrar(`¡${C.cfg.nombre} ha crecido! Ahora es ${CRIA.etapas[etapaCria()][1].toLowerCase()}.`);
+  }
   if (habia) for (const i in S.amigos) { const A = S.amigos[i]; if (A.p > 0 && indiceDia(hoy) - indiceDia(A.ult || hoy) > AMISTAD.olvido) A.p = Math.max(0, A.p - AMISTAD.baja); }
   if (habia) registrar('¡Nuevo día! Hay encargos nuevos en el tablón y los precios han cambiado.');
 }
@@ -320,6 +344,16 @@ function pintarEscena(t) {
   const res = ESCENAS[sala](c, W, H, I);
   zonas = res.zonas; ancla = null;
   const m = res.mascota;
+  if (m && sala === 'casa') {
+    if (S.pareja && S.pareja.juntos) {
+      const sp = spriteMascota(VECINOS[S.pareja.i], 88, { cerrados: S.durmiendo });
+      if (sp) { const x = Math.min(W - 20, m.x + 40); dibMascota(c, sp, x, m.y, t + 500, 0, !S.durmiendo); zonas.push({ k: 'pareja', x: x - 8, y: m.y - sp.height / 2, w: 30, h: sp.height / 2 }); }
+    }
+    if (S.cria) {
+      const a = CRIA.etapas[etapaCria()][2], sp = spriteMascota(S.cria.cfg, a * 2, { cerrados: S.durmiendo });
+      if (sp) { const x = Math.max(a / 2 - 4, m.x - 38); dibMascota(c, sp, x, m.y, t + 250, 0, !S.durmiendo); zonas.push({ k: 'cria', x: x - a / 2, y: m.y - sp.height / 2, w: a / 2 + 6, h: sp.height / 2 }); }
+    }
+  }
   if (m && (sala === 'granja' || !S.trabajo)) {
     const cerr = S.durmiendo || t < parpadeoHasta;
     const spr = spriteMascota(S.pet, m.ancho * 2, { cerrados: cerr }) || spriteMascota(S.pet, m.ancho * 2);
@@ -427,6 +461,13 @@ function pintarAcciones() {
     h += `<div class="fila">${btn('luz', icono('luz', 2) + (S.durmiendo ? 'Encender la luz' : 'Apagar la luz'), S.trabajo ? 'disabled' : '')}
       ${btn('ropa', icono('ropa', 2) + 'Ropa', '', 'sec')}
       ${btn('misiones', icono('regalo', 2) + 'Misiones' + (regaloPendiente() || misionesCobrables() ? '<i class="badge">!</i>' : ''), '', 'sec')}</div>`;
+    // Diario: la web de siempre (ramo del día, calendario y álbum)
+    let fam = '';
+    if (S.pareja) {
+      const ojo = (S.cria && Math.min(S.cria.b.hambre, S.cria.b.feliz) < 30) || (!S.cria && !S.pareja.criaPedida && !faltaParaCria().length);
+      fam = btn('familia', icono('corazon', 2) + 'Familia' + (ojo ? '<i class="badge">!</i>' : ''), '', 'sec');
+    }
+    h += `<div class="fila"><a class="btn sec diario" href="../diario.html">${icono('libro', 2)}Diario</a>${fam}</div>`;
   } else if (sala === 'cocina') {
     h += consejo('cocina', 'Toca la comida para dársela. En «Cocinar» preparas recetas que alimentan más y se venden caras.');
     const est = ['fogon', 'horno'].filter(tieneUt).map((u) => {
@@ -635,7 +676,24 @@ function hojaPuesto() {
 /* ===================== Pueblo: amistad, regalos, tiendas y trueque ===================== */
 const amigo = (i) => S.amigos[i] || (S.amigos[i] = { p: 0, hablo: '', regalo: '', jugo: '', trueque: '', ult: S.dia, hitos: [], sabe: [] });
 const corazonesDe = (i) => Math.floor(amigo(i).p / 10);
-const rangoDe = (i) => RANGOS.filter(([n]) => corazonesDe(i) >= n).pop()[1];
+const nombreCorto = (i) => VECINOS[i].n.split(' ')[0];
+const esPareja = (i) => !!S.pareja && S.pareja.i === i;
+const etapaCria = () => { const d = S.cria ? S.cria.dias : 0; return d >= CRIA.etapas[2][0] ? 2 : d >= CRIA.etapas[1][0] ? 1 : 0; };
+function crearCria() {
+  const a = S.pet, b = VECINOS[S.pareja.i], uno = () => Math.random() < 0.5 ? a : b;
+  const cfg = { especie: uno().especie, color: mezcla(a.color, b.color, 0.35 + Math.random() * 0.3), dibujo: uno().dibujo, ojos: uno().ojos, complemento: 'ninguno',
+    nombre: CRIA.nombres[Math.floor(Math.random() * CRIA.nombres.length)] };
+  return { cfg, nace: S.dia, dias: 0, b: { hambre: 80, feliz: 90 } };
+}
+function faltaParaCria() {
+  const P = S.pareja; if (!P) return ['Tener pareja.'];
+  const f = [];
+  if (!P.juntos) f.push('Vivir juntos.');
+  else if (indiceDia(S.dia) - indiceDia(P.juntos) < PAREJA.diasCria) f.push(`Llevar ${PAREJA.diasCria} días viviendo juntos.`);
+  if (P.amor < PAREJA.amorCria) f.push(`Amor de ${PAREJA.amorCria} o más (ahora ${Math.round(P.amor)}).`);
+  return f;
+}
+const rangoDe = (i) => esPareja(i) ? 'Pareja' : RANGOS.filter(([n]) => corazonesDe(i) >= n).pop()[1];
 const esCumple = (i) => S.dia.slice(5) === GUSTOS[i].cumple;
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const fechaCumple = (i) => { const [m, d] = GUSTOS[i].cumple.split('-'); return `${+d} de ${MESES[+m - 1]}`; };
@@ -738,6 +796,7 @@ function hojaVecino(i) {
     if (A.frase) h += `<p class="globo">«${esc(A.frase)}»</p>`;
     if (esCumple(i)) h += '<p class="nota aviso">¡Hoy es su cumpleaños! Los regalos valen el doble.</p>';
     h += `<p class="nota">Favorito: <b>${gusto(G.fav)}</b> · Le gusta: ${G.gusta.map(gusto).join(', ')} · No le gusta: ${gusto(G.odia[0])}${sabe('cumple') ? ' · Cumple: ' + fechaCumple(i) : ''}</p>`;
+    h += bloquePareja(i, dormido);
     h += `<div class="fila">${btn('hablar', 'Hablar', `data-i="${i}"${dormido || A.hablo === S.dia ? ' disabled' : ''}`)}${btn('jugarCon', 'Jugar juntos', `data-i="${i}"${dormido || A.jugo === S.dia ? ' disabled' : ''}`, 'sec')}</div>`;
     if (dormido) h += '<p class="nota">Está durmiendo. Puedes dejarle un regalo en la puerta.</p>';
     h += '<h4 class="sub">Regalar</h4>';
@@ -757,6 +816,51 @@ function hojaVecino(i) {
     return h;
   };
 }
+/* ===================== Pareja y familia ===================== */
+const barra = (v, cls = '') => `<div class="prog ${cls}"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></div>`;
+function bloquePareja(i, dormido) {
+  const P = S.pareja;
+  if (esPareja(i)) {
+    let h = `<div class="tarjeta pareja"><b>${icono('corazon', 2)} Sois pareja</b><small>Amor ${Math.round(P.amor)}/100</small>${barra(P.amor, 'amor')}`;
+    if (P.cita === S.dia) h += '<small>Hoy ya habéis tenido una cita.</small>';
+    else h += '<div class="citas">' + Object.entries(CITAS).map(([k, C]) => btn('cita', `${esc(C.n)}<small>+${C.amor} amor${C.precio ? ' · ' + C.precio + '♥' : ' · gratis'}</small>`, `data-i="${i}" data-k="${k}"${dormido || S.corazones < C.precio ? ' disabled' : ''}`, 'sec')).join('') + '</div>';
+    if (!P.juntos) {
+      const falta = !S.mejoras.casagrande ? 'Necesitáis la casa grande (Mercado › Mejoras).' : P.amor < PAREJA.amorVivir ? `Necesitáis ${PAREJA.amorVivir} de amor para vivir juntos.` : '';
+      h += falta ? `<small>${falta}</small>` : `<div class="fila">${btn('vivirJuntos', 'Vivir juntos', `data-i="${i}"`)}</div>`;
+    } else h += `<small>Vivís juntos. Cada mañana riega la granja.${S.cria ? '' : ' Mira Casa › Familia.'}</small>`;
+    return h + '</div>';
+  }
+  if (S.pareja) return '';
+  if (corazonesDe(i) >= PAREJA.corazones && !dormido) {
+    const tengo = (S.inv.colgante || 0) > 0;
+    return `<div class="tarjeta pareja"><b>${icono('colgante', 2)} ¿Declararte?</b><small>${tengo ? 'Le darás el colgante de corazón.' : 'Necesitas el colgante de corazón (Pueblo › Joyería).'}</small><div class="fila">${btn('declararse', 'Declararme', `data-i="${i}"${tengo ? '' : ' disabled'}`)}</div></div>`;
+  }
+  if (corazonesDe(i) >= 6) return `<p class="nota">Con ${PAREJA.corazones} corazones y el colgante de corazón podrás declararte.</p>`;
+  return '';
+}
+function hojaFamilia() {
+  const P = S.pareja;
+  if (!P) return '<p class="nota">Todavía no tienes pareja. Haz amistad con un vecino hasta 8 corazones y declárate con el colgante de corazón.</p>';
+  const v = VECINOS[P.i];
+  let h = `<button class="fila-lista vecino" data-a="vecino" data-i="${P.i}">${retrato(v, 88, vbCabeza(v.especie))}<div class="txt"><b>${esc(v.n)}</b><small>Tu pareja desde el ${fechaLarga(P.desde)} · amor ${Math.round(P.amor)}/100</small>${barra(P.amor, 'amor')}</div></button>`;
+  h += `<p class="nota">${P.cita === S.dia ? 'Hoy ya habéis tenido una cita.' : 'Toca a tu pareja para salir de cita.'} Si pasan más de ${PAREJA.olvido} días sin cita, el amor baja.</p>`;
+  h += '<h4 class="sub">Vuestra cría</h4>';
+  const C = S.cria;
+  if (C) {
+    const e = etapaCria(), sig = CRIA.etapas[e + 1];
+    h += `<div class="cabecera vecino">${retrato(C.cfg, 120)}<div><b>${esc(C.cfg.nombre)}</b><small>${CRIA.etapas[e][1]} · ${C.dias} ${C.dias === 1 ? 'día' : 'días'} creciendo${sig ? ` · será ${sig[1].toLowerCase()} a los ${sig[0]}` : ''}</small></div></div>`;
+    h += `<div class="barras-cria"><span>${icono('hambre', 2)} Hambre</span>${barra(C.b.hambre)}<span>${icono('feliz', 2)} Felicidad</span>${barra(C.b.feliz)}</div>`;
+    h += `<div class="fila">${btn('biberon', `${icono('leche', 2)}Biberón (${S.inv.leche || 0})`, S.inv.leche ? '' : 'disabled')}${btn('jugarCria', 'Jugar', '', 'sec')}</div>`;
+    h += `<p class="nota">${e === 2 ? 'Ya es adulta: cada hora recoge sola las cosechas listas de la granja.' : 'Crece un día cada noche si tiene más de 30 en hambre y felicidad. El biberón gasta 1 leche.'}</p>`;
+    h += `<div class="fila nombre-cria"><input id="nCria" maxlength="14" value="${esc(C.cfg.nombre)}" aria-label="Nombre de la cría">${btn('nombreCria', 'Cambiar nombre', '', 'sec')}</div>`;
+  } else if (P.criaPedida) h += '<p class="nota">¡La cría llegará mañana por la mañana!</p>';
+  else {
+    const f = faltaParaCria();
+    h += f.length ? `<p class="nota">Para tener una cría os falta:</p><ul class="desbloqueos">${f.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="nota">¡Estáis listos! La cría mezclará rasgos de los dos.</p><div class="fila">${btn('pedirCria', 'Tener una cría')}</div>`;
+  }
+  return h;
+}
+const fechaLarga = (d) => { const [, m, dd] = d.split('-'); return `${+dd} de ${MESES[+m - 1]}`; };
 let selMezcla = [];
 function hojaCocinar() {
   const nc = nivelCocina();
@@ -831,7 +935,7 @@ function hojaRegistro() {
   return h;
 }
 function hojaAjustes() {
-  return `<div class="fila col">${btn('novedades', 'Novedades')}<a class="btn sec" href="../adviento/">Volver al calendario</a>${btn('reiniciar', 'Empezar de nuevo', '', 'sec peligro')}</div>
+  return `<div class="fila col">${btn('novedades', 'Novedades')}<a class="btn sec" href="../diario.html">Ir al diario</a>${btn('reiniciar', 'Empezar de nuevo', '', 'sec peligro')}</div>
     <p class="nota">Versión ${VERSION}. La partida se guarda en este móvil.</p>`;
 }
 function procesarCola() {
@@ -839,6 +943,7 @@ function procesarCola() {
   const [k, n] = COLA.shift();
   if (k === 'nivel') abrirHoja('¡Subes de nivel!', hojaNivel(n));
   else if (k === 'novedades') abrirHoja('Novedades', hojaNovedades);
+  else if (k === 'nacimiento') abrirHoja('¡Ha nacido vuestra cría!', hojaFamilia);
   else if (k === 'vecinoRegalo') abrirHoja(`¡Regalo de ${VECINOS[n.i].n.split(' ')[0]}!`, () => `<div class="gran">${retrato(VECINOS[n.i], 120, vbCabeza(VECINOS[n.i].especie))}${icono(n.ico, 5)}</div><p class="nota centrada">${n.txt}</p>`);
   else if (k === 'registro') { if (S.registro.length) abrirHoja('Mientras no estabas', hojaRegistro); else procesarCola(); }
 }
@@ -984,6 +1089,43 @@ const ACC = {
     aviso(`Te da 1 × ${nombreDe(d.id).toLowerCase()}.`);
   },
   comprarObj(d) { const O = OBJETOS[d.id]; if (S.corazones >= O.precio) { S.corazones -= O.precio; S.inv[d.id] = (S.inv[d.id] || 0) + 1; aviso(`Comprado: ${O.n.toLowerCase()}. Regálalo en el pueblo.`); } },
+  familia() { abrirHoja('Familia', hojaFamilia); },
+  declararse(d) {
+    const i = +d.i;
+    if (S.pareja || !(S.inv.colgante > 0) || corazonesDe(i) < PAREJA.corazones || dondeEsta(i) === 'duerme') return;
+    S.inv.colgante--; if (!S.inv.colgante) delete S.inv.colgante;
+    S.pareja = { i, desde: S.dia, amor: 20, cita: '', juntos: '', criaPedida: '' };
+    amigo(i).frase = '¡Sí! ¡Claro que sí! Llevaba tiempo esperándolo…';
+    salto = performance.now(); aviso(`¡${nombreCorto(i)} ha dicho que sí! Ahora sois pareja.`);
+  },
+  cita(d) {
+    const i = +d.i, P = S.pareja, C = CITAS[d.k];
+    if (!esPareja(i) || P.cita === S.dia || S.corazones < C.precio || ocupada() || dondeEsta(i) === 'duerme') return;
+    S.corazones -= C.precio; P.cita = S.dia; P.amor = Math.min(100, P.amor + C.amor);
+    for (const [k, v] of Object.entries(C.efecto)) S.b[k] = Math.max(0, Math.min(100, S.b[k] + v));
+    subirAmistad(i, 2);
+    amigo(i).frase = { paseo: 'Me encanta pasear contigo por la nieve.', patinaje: '¡Casi me caigo! Pero ha sido genial.', cena: 'La mejor cena de mi vida. Gracias.' }[d.k];
+    aviso(`${C.n}: +${C.amor} de amor.`);
+  },
+  vivirJuntos(d) {
+    const P = S.pareja;
+    if (!esPareja(+d.i) || P.juntos || !S.mejoras.casagrande || P.amor < PAREJA.amorVivir) return;
+    P.juntos = S.dia; amigo(P.i).frase = '¡Ya tengo las maletas hechas!';
+    aviso(`${nombreCorto(P.i)} se muda a vuestra casa grande.`);
+  },
+  pedirCria() { if (S.pareja && !S.cria && !faltaParaCria().length) { S.pareja.criaPedida = S.dia; aviso('¡Qué ilusión! La cría llegará mañana.'); } },
+  biberon() {
+    const C = S.cria; if (!C || !(S.inv.leche > 0)) return;
+    if (C.b.hambre >= 97) return aviso('No tiene hambre.');
+    S.inv.leche--; if (!S.inv.leche) delete S.inv.leche;
+    C.b.hambre = Math.min(100, C.b.hambre + CRIA.biberon); aviso(`${C.cfg.nombre} se toma el biberón.`);
+  },
+  jugarCria() {
+    const C = S.cria; if (!C || ocupada()) return;
+    C.b.feliz = Math.min(100, C.b.feliz + CRIA.jugar); S.b.feliz = Math.min(100, S.b.feliz + 8); S.b.sueno = Math.max(0, S.b.sueno - 3);
+    aviso(`¡A ${C.cfg.nombre} le encanta jugar contigo!`);
+  },
+  nombreCria() { const el = document.getElementById('nCria'), n = el && el.value.trim().slice(0, 14); if (S.cria && n) { S.cria.cfg.nombre = n; aviso(`Se llama ${n}.`); } },
   cocinarHoja() { abrirHoja('Cocinar', hojaCocinar, true); },
   cocinar(d) {
     const P = RECETAS[d.id];
@@ -1078,6 +1220,7 @@ escena.addEventListener('click', (e) => {
   else if (z.k === 'nevera') aviso('Elige abajo qué darle.');
   else if (z.k === 'fogon') ACC.cocinarHoja();
   else if (z.k === 'vecino') ACC.vecino({ i: z.i });
+  else if (z.k === 'pareja' || z.k === 'cria') ACC.familia();
   else if (z.k === 'bazar' || z.k === 'joyeria') { pesPueblo = z.k; }
   refrescar(); guardar();
 });
