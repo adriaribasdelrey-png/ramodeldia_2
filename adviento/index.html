@@ -162,6 +162,11 @@
     box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
   #torreCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
   #torrePie.mal #torreCuenta{color:#b3263a}
+  .estrellas{position:relative;aspect-ratio:1/1.1;border-radius:12px;overflow:hidden;background:#0a1130;
+    box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
+  .estrellas canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+  #chimPie.mal #chimFallos,#renoPie.mal #renoEstado{color:#b3263a}
+  #estrPie.mal #estrTiempo{color:#b3263a}
   .distinta{position:relative;display:grid;gap:5px;padding:10px;aspect-ratio:1;border-radius:12px;overflow:hidden;
     background:radial-gradient(circle at 50% 30%,#1c2c55,#0c1530);box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
   .dist-bola{align-self:center;justify-self:center;width:86%;aspect-ratio:1;border:0;padding:0;border-radius:50%;cursor:pointer;
@@ -310,6 +315,12 @@
       <div class="t-pie" id="distPie" hidden aria-live="polite"><span id="distRonda">Ronda 1 de 12</span><span id="distTiempo">60 s</span></div>
       <div class="torre" id="torre" hidden><canvas id="torreCv" aria-label="Torre de regalos: toca para soltar cada regalo encima del anterior"></canvas></div>
       <div class="t-pie" id="torrePie" hidden aria-live="polite"><span id="torreCuenta">0 de 16 regalos</span><span id="torreEstado">Toca para soltar</span></div>
+      <div class="estrellas" id="estrellas" hidden><canvas id="estrCv" aria-label="Cielo de estrellas: toca las estrellas en orden, del 1 en adelante, para dibujar la figura"></canvas></div>
+      <div class="t-pie" id="estrPie" hidden aria-live="polite"><span id="estrFigura">Figura 1 de 3</span><span id="estrTiempo">90 s</span></div>
+      <div class="estrellas" id="chimenea" hidden><canvas id="chimCv" aria-label="Trineo sobre los tejados: toca para soltar un regalo y que caiga dentro de una chimenea"></canvas></div>
+      <div class="t-pie" id="chimPie" hidden aria-live="polite"><span id="chimCuenta">0 de 10 regalos</span><span id="chimFallos">Fallos: 0 de 5</span></div>
+      <div class="estrellas" id="reno" hidden><canvas id="renoCv" aria-label="Reno corriendo por los tejados: toca para saltar los huecos y recoger regalos"></canvas></div>
+      <div class="t-pie" id="renoPie" hidden aria-live="polite"><span id="renoCuenta">0 de 15 regalos</span><span id="renoEstado">Toca para saltar</span></div>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -350,6 +361,9 @@ const DIAS = {
   10: { juego: 'torre', vale: 'un álbum de fotos de nuestros momentos. Mañana lo tendrás.' },
   11: { juego: 'distinta', vale: 'un día de «tú mandas»: tú eliges el plan, la comida y la peli.' },
   12: { juego: 'mascota', vale: 'una mascota hecha para ti: créala, cuídala y lleva tu granja.', enlace: ['../mascota/', 'Conocer a tu mascota'] },
+  13: { juego: 'estrellas', vale: 'un paseo por Paseo de Gracia para ver juntos las luces de Navidad.' },
+  14: { juego: 'chimenea', vale: 'una tarde de chocolate con churros juntos.' },
+  15: { juego: 'reno', vale: 'un masaje de 15 minutos, cuando tú quieras.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1041,9 +1055,9 @@ function abrirTarjeta(k) {
   const tipo = DIAS[k.n].juego;
   const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'],
     bolas: ['bolas', 'bolasPie'], palabra: ['palabra', 'palPie'], torre: ['torre', 'torrePie'],
-    distinta: ['distinta', 'distPie'] };
+    distinta: ['distinta', 'distPie'], estrellas: ['estrellas', 'estrPie'], chimenea: ['chimenea', 'chimPie'], reno: ['reno', 'renoPie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre, distinta }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre, distinta, estrellas, chimenea, reno }[tipo] || parejas)(k.n);
 }
 
 /* ---------- Juego: la bola distinta (12 rondas en 60 s; cada fallo resta 3 s) ---------- */
@@ -1186,6 +1200,394 @@ function torre(n) {
   pila = [{ x: 0.2, w: 0.6, col: ['#7a1f2e', '#f0d77a'] }];
   tapa(caja, '', 'Empezar', empezar);
   raf = requestAnimationFrame(cuadro);
+}
+
+/* ---------- Juego: une las estrellas (3 figuras en 90 s; cada fallo resta 3 s) ---------- */
+function estrellas(n) {
+  const LIMITE = 90, CASTIGO = 3;
+  // Cada figura: estrellas en orden (x, y de 0 a 1). Al acabar se cierra uniendo la última con la primera.
+  const FIGURAS = [
+    { nombre: 'un árbol', pts: [[0.5, 0.1], [0.28, 0.4], [0.4, 0.4], [0.18, 0.7], [0.46, 0.7], [0.46, 0.86], [0.54, 0.86], [0.54, 0.7], [0.82, 0.7], [0.6, 0.4], [0.72, 0.4]] },
+    { nombre: 'una campana', pts: [[0.5, 0.12], [0.37, 0.2], [0.33, 0.42], [0.27, 0.62], [0.16, 0.74], [0.84, 0.74], [0.73, 0.62], [0.67, 0.42], [0.63, 0.2]] },
+    { nombre: 'la estrella de Navidad', pts: Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.17 : 0.4; return [0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r]; }) },
+  ];
+  document.getElementById('jSub').textContent = `Toca las estrellas en orden (1, 2, 3…) para dibujar ${FIGURAS.length} figuras navideñas en el cielo. Tienes ${LIMITE} segundos; cada fallo te quita ${CASTIGO}.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('estrellas'), viejo = document.getElementById('estrCv'), c = viejo.cloneNode(true); viejo.replaceWith(c);
+  caja.querySelector('.tapa')?.remove();
+  const x = c.getContext('2d'), pie = document.getElementById('estrPie'), figEl = document.getElementById('estrFigura'), tiempoEl = document.getElementById('estrTiempo');
+  const fondo = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.1, f: Math.random() * 6 }));
+  let W = 0, H = 0, dpr = 1, raf = 0, fig = 0, sig = 0, fin = 0, reloj = 0, jugando = false, trazos = [], error = null, hecha = 0, pts = [];
+  pararJuego = () => { cancelAnimationFrame(raf); clearInterval(reloj); jugando = false; pararJuego = null; };
+  const quedan = () => Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+  function medir() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (w && (w !== W || h !== H)) { W = c.width = w; H = c.height = h; }
+  }
+  function prepararFigura() {
+    const giro = (Math.random() - 0.5) * 0.25;
+    pts = FIGURAS[fig].pts.map(([px, py]) => {
+      const dx = px - 0.5, dy = py - 0.5;
+      return [0.5 + dx * Math.cos(giro) - dy * Math.sin(giro) + (Math.random() - 0.5) * 0.02, 0.5 + dx * Math.sin(giro) + dy * Math.cos(giro) + (Math.random() - 0.5) * 0.02];
+    });
+    sig = 0; trazos = []; hecha = 0;
+    figEl.textContent = `Figura ${fig + 1} de ${FIGURAS.length} · ${sig}/${pts.length}`;
+  }
+  function empezar() {
+    fig = 0; prepararFigura(); jugando = true; pie.classList.remove('mal');
+    fin = Date.now() + LIMITE * 1000; tiempoEl.textContent = `${LIMITE} s`;
+    clearInterval(reloj);
+    reloj = setInterval(() => { if (!jugando) return; tiempoEl.textContent = `${quedan()} s`; if (quedan() <= 0) perder(); }, 200);
+  }
+  function perder() {
+    jugando = false; clearInterval(reloj); pie.classList.add('mal'); tiempoEl.textContent = '0 s';
+    tapa(caja, `Se apagaron las estrellas en la figura ${fig + 1}. La puerta sigue cerrada… ¡prueba otra vez!`, 'Volver a intentarlo', empezar);
+  }
+  c.addEventListener('pointerdown', (e) => {
+    if (!jugando || hecha) return;
+    const r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    let mejor = -1, dMin = 1e9;
+    pts.forEach(([sx, sy], i) => { if (i < sig) return; const d = Math.hypot((sx - px) * r.width, (sy - py) * r.height); if (d < dMin) { dMin = d; mejor = i; } });
+    if (mejor < 0 || dMin > r.width * 0.09) return;
+    if (mejor === sig) {
+      if (sig > 0) trazos.push({ a: sig - 1, b: sig, t: performance.now() });
+      sig++;
+      figEl.textContent = `Figura ${fig + 1} de ${FIGURAS.length} · ${sig}/${pts.length}`;
+      if (sig === pts.length) {
+        trazos.push({ a: sig - 1, b: 0, t: performance.now() }); hecha = performance.now();
+        figEl.textContent = `¡Es ${FIGURAS[fig].nombre}!`;
+        setTimeout(() => {
+          if (!jugando) return;
+          fig++;
+          if (fig >= FIGURAS.length) {
+            jugando = false; clearInterval(reloj); figEl.textContent = '¡Lo has conseguido!';
+            hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (err) { /* sin almacenamiento */ }
+            setTimeout(() => mostrarPremio(n), 900);
+          } else prepararFigura();
+        }, 1400);
+      }
+    } else {
+      fin -= CASTIGO * 1000; tiempoEl.textContent = `${quedan()} s`; error = { i: mejor, t: performance.now() };
+      pie.classList.remove('mal'); void pie.offsetWidth; pie.classList.add('mal');
+      setTimeout(() => pie.classList.remove('mal'), 500);
+      if (quedan() <= 0) perder();
+    }
+  });
+  function estrella(cx, cy, r, col) {
+    x.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    x.closePath(); x.fillStyle = col; x.fill();
+  }
+  function cuadro(now) {
+    medir();
+    if (W) {
+      const g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#050a24'); g.addColorStop(1, '#1a2550');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (const s of fondo) { x.globalAlpha = 0.35 + 0.35 * Math.sin(now / 700 + s.f); x.fillStyle = '#fff'; x.beginPath(); x.arc(s.x * W, s.y * H, s.r * dpr, 0, 7); x.fill(); }
+      x.globalAlpha = 1;
+      const P = (i) => [pts[i][0] * W, pts[i][1] * H];
+      // Relleno suave cuando la figura está completa.
+      if (hecha) {
+        const k = Math.min(1, (now - hecha) / 600);
+        x.beginPath(); pts.forEach((_, i) => x.lineTo(...P(i))); x.closePath();
+        x.fillStyle = `rgba(255,214,120,${0.22 * k})`; x.fill();
+      }
+      // Líneas de oro que van creciendo.
+      x.lineCap = 'round'; x.shadowColor = '#ffd27a'; x.shadowBlur = 10 * dpr;
+      for (const tr of trazos) {
+        const k = Math.min(1, (now - tr.t) / 220), [ax, ay] = P(tr.a), [bx, by] = P(tr.b);
+        x.strokeStyle = '#ffd27a'; x.lineWidth = 2.6 * dpr;
+        x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k); x.stroke();
+      }
+      x.shadowBlur = 0;
+      // Estrellas con su número.
+      const R = Math.min(W, H) * 0.028;
+      pts.forEach((_, i) => {
+        const [sx, sy] = P(i), hechaEsta = i < sig, esSig = i === sig && jugando && !hecha;
+        const mal = error && error.i === i && now - error.t < 450;
+        const pulso = esSig ? 1 + 0.18 * Math.sin(now / 160) : 1;
+        x.shadowColor = mal ? '#ff4d5e' : hechaEsta ? '#ffd27a' : '#bcd4ff'; x.shadowBlur = (hechaEsta ? 16 : 8) * dpr;
+        estrella(sx + (mal ? Math.sin(now / 20) * 3 * dpr : 0), sy, R * pulso * (hechaEsta ? 1.15 : 1), mal ? '#ff6b78' : hechaEsta ? '#ffe39a' : '#e8f0ff');
+        x.shadowBlur = 0;
+        if (!hecha) {
+          x.font = `600 ${Math.round(R * 1.15)}px Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+          x.fillStyle = hechaEsta ? 'rgba(255,227,154,.55)' : 'rgba(232,240,255,.92)';
+          x.fillText(String(i + 1), sx, sy - R * 2);
+        }
+      });
+      if (hecha) {
+        const k = Math.min(1, (now - hecha) / 500);
+        x.globalAlpha = k; x.font = `italic 600 ${Math.round(W * 0.07)}px "Cormorant Garamond", Georgia, serif`;
+        x.textAlign = 'center'; x.fillStyle = '#ffe39a'; x.fillText(`¡${FIGURAS[fig] ? FIGURAS[fig].nombre : ''}!`, W / 2, H * 0.95);
+        x.globalAlpha = 1;
+      }
+    }
+    raf = requestAnimationFrame(cuadro);
+  }
+  fig = 0; prepararFigura(); pie.classList.remove('mal'); tiempoEl.textContent = `${LIMITE} s`;
+  raf = requestAnimationFrame(cuadro);
+  tapa(caja, '', 'Empezar', empezar);
+}
+
+/* ---------- Dibujos compartidos por los juegos de tejados ---------- */
+function dibujarRegalo(x, cx, cy, s, col) {
+  x.fillStyle = col[0]; x.fillRect(cx - s / 2, cy - s / 2, s, s);
+  x.fillStyle = col[1]; x.fillRect(cx - s * 0.09, cy - s / 2, s * 0.18, s); x.fillRect(cx - s / 2, cy - s * 0.09, s, s * 0.18);
+  x.beginPath(); x.ellipse(cx - s * 0.17, cy - s * 0.58, s * 0.17, s * 0.1, -0.5, 0, 7); x.ellipse(cx + s * 0.17, cy - s * 0.58, s * 0.17, s * 0.1, 0.5, 0, 7); x.fill();
+}
+function cieloNoche(x, W, H, copos, now, dpr) {
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#060b26'); g.addColorStop(1, '#22306a');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#f6efd8'; x.globalAlpha = 0.9; x.beginPath(); x.arc(W * 0.84, H * 0.1, W * 0.05, 0, 7); x.fill();
+  x.fillStyle = '#fff';
+  for (const c of copos) { const y = ((c.y + now / 1000 * c.v) % 1) * H; x.globalAlpha = 0.65; x.beginPath(); x.arc(c.x * W + Math.sin(now / 900 + c.x * 9) * 4 * dpr, y, c.r * dpr, 0, 7); x.fill(); }
+  x.globalAlpha = 1;
+}
+function casaTejado(x, cs, top, H, W, dpr) {
+  x.fillStyle = cs.pared; x.fillRect(cs.x, top, cs.w, H - top);
+  x.fillStyle = '#f4f7ff'; x.beginPath(); x.roundRect(cs.x - W * 0.012, top - W * 0.018, cs.w + W * 0.024, W * 0.03, W * 0.012); x.fill();
+  x.fillStyle = '#ffd77a';
+  for (let i = 0; i < cs.vent; i++) x.fillRect(cs.x + cs.w * (0.15 + i * (0.7 / Math.max(1, cs.vent - 1 || 1))) - W * 0.02, top + H * 0.08, W * 0.04, W * 0.05);
+}
+const COLORES_REGALO = [['#c9374b', '#f0d77a'], ['#2f6b4a', '#f3e3c3'], ['#2f7fd0', '#fff5dc'], ['#8e44ad', '#f0d77a'], ['#e86f2c', '#fff5dc']];
+const PAREDES_NOCHE = ['#7a3b2e', '#4b3a5e', '#2f4a5e', '#6b4a2e', '#3e5a45'];
+
+/* ---------- Juego: regalos por la chimenea (meter 10; 5 fallos y se acaba) ---------- */
+function chimenea(n) {
+  const META = 10, FALLOS = 5;
+  document.getElementById('jSub').textContent = `Toca para soltar un regalo desde el trineo. Tiene que caer dentro de una chimenea. Mete ${META} regalos; con ${FALLOS} fallos hay que volver a empezar.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('chimenea'), viejo = document.getElementById('chimCv'), c = viejo.cloneNode(true); viejo.replaceWith(c);
+  caja.querySelector('.tapa')?.remove();
+  const x = c.getContext('2d'), pie = document.getElementById('chimPie'), cuentaEl = document.getElementById('chimCuenta'), fallosEl = document.getElementById('chimFallos');
+  const copos = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.3, v: 0.02 + Math.random() * 0.04 }));
+  let W = 0, H = 0, dpr = 1, raf = 0, ult = 0, jugando = false, casas = [], regalo = null, efectos = [], dentro = 0, fallos = 0;
+  const teclas = (e) => { if ((e.key === ' ' || e.key === 'Enter') && jugando) { soltar(); e.preventDefault(); } };
+  document.addEventListener('keydown', teclas);
+  pararJuego = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', teclas); jugando = false; pararJuego = null; };
+  function medir() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (w && (w !== W || h !== H)) { const k = W ? w / W : 1; W = c.width = w; H = c.height = h; for (const cs of casas) { cs.x *= k; cs.w *= k; } }
+  }
+  function nuevaCasa(x0) {
+    const w = W * (0.3 + Math.random() * 0.16);
+    return { x: x0, w, alto: 0.6 + Math.random() * 0.1, cx: 0.25 + Math.random() * 0.5, pared: PAREDES_NOCHE[Math.floor(Math.random() * PAREDES_NOCHE.length)], vent: 2 + Math.floor(Math.random() * 2) };
+  }
+  function rellenar() {
+    if (!casas.length) casas.push(nuevaCasa(W * 0.55));
+    while (casas[casas.length - 1].x < W * 1.6) { const u = casas[casas.length - 1]; casas.push(nuevaCasa(u.x + u.w + W * (0.06 + Math.random() * 0.16))); }
+    while (casas.length && casas[0].x + casas[0].w < -W * 0.2) casas.shift();
+  }
+  const anchoChim = () => W * (0.1 - dentro * 0.003), sleighX = () => W * 0.26, sleighY = (now) => H * 0.17 + Math.sin(now / 400) * H * 0.012;
+  function chimDe(cs) { const top = H * cs.alto, cw = anchoChim(); return { x: cs.x + cs.w * cs.cx, top: top - W * 0.11, cw, techo: top }; }
+  function soltar() { if (!jugando || regalo) return; regalo = { x: sleighX(), y: sleighY(performance.now()) + H * 0.04, vy: 0, col: COLORES_REGALO[Math.floor(Math.random() * COLORES_REGALO.length)] }; }
+  c.addEventListener('pointerdown', (e) => { e.preventDefault(); soltar(); });
+  function pintarPie() { cuentaEl.textContent = `${dentro} de ${META} regalos`; fallosEl.textContent = `Fallos: ${fallos} de ${FALLOS}`; }
+  function empezar() {
+    casas = []; regalo = null; efectos = []; dentro = 0; fallos = 0; jugando = true; pie.classList.remove('mal'); pintarPie(); medir(); rellenar();
+  }
+  function fallo(px, py) {
+    fallos++; efectos.push({ tipo: 'mal', x: px, y: py, t: performance.now() }); pintarPie();
+    pie.classList.add('mal'); setTimeout(() => pie.classList.remove('mal'), 450);
+    if (fallos >= FALLOS) {
+      jugando = false;
+      setTimeout(() => tapa(caja, `Se cayeron ${FALLOS} regalos en la nieve y metiste ${dentro}. La puerta sigue cerrada… ¡prueba otra vez!`, 'Volver a intentarlo', empezar), 500);
+    }
+  }
+  function mover(dt, now) {
+    const v = W * (0.2 + dentro * 0.014);
+    for (const cs of casas) cs.x -= v * dt;
+    rellenar();
+    if (regalo) {
+      const yAnt = regalo.y; regalo.vy += H * 1.5 * dt; regalo.y += regalo.vy * dt;
+      const s = W * 0.055;
+      for (const cs of casas) {
+        const ch = chimDe(cs);
+        if (yAnt + s / 2 < ch.top && regalo.y + s / 2 >= ch.top && Math.abs(regalo.x - ch.x) < ch.cw * 0.62) {
+          dentro++; pintarPie(); efectos.push({ tipo: 'bien', x: ch.x, y: ch.top, t: now, casa: cs }); regalo = null;
+          if (dentro >= META) {
+            jugando = false; cuentaEl.textContent = '¡Lo has conseguido!';
+            hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (err) { /* sin almacenamiento */ }
+            setTimeout(() => mostrarPremio(n), 1100);
+          }
+          return;
+        }
+      }
+      for (const cs of casas) {
+        if (regalo.x > cs.x && regalo.x < cs.x + cs.w && regalo.y + s / 2 >= H * cs.alto - W * 0.012) { fallo(regalo.x, H * cs.alto); regalo = null; return; }
+      }
+      if (regalo.y > H) { fallo(regalo.x, H * 0.95); regalo = null; }
+    }
+  }
+  function cuadro(now) {
+    medir();
+    const dt = Math.min(0.05, (now - (ult || now)) / 1000); ult = now;
+    if (W) {
+      if (!casas.length) rellenar();
+      if (jugando) mover(dt, now);
+      cieloNoche(x, W, H, copos, now, dpr);
+      for (const cs of casas) {
+        const ch = chimDe(cs);
+        // Chimenea de ladrillo con su nieve.
+        x.fillStyle = '#9c3a2c'; x.fillRect(ch.x - ch.cw / 2, ch.top, ch.cw, ch.techo - ch.top);
+        x.fillStyle = '#7a2a20'; for (let k = 1; k < 4; k++) x.fillRect(ch.x - ch.cw / 2, ch.top + (ch.techo - ch.top) * k / 4, ch.cw, dpr);
+        x.fillStyle = '#1a0d0a'; x.fillRect(ch.x - ch.cw * 0.42, ch.top, ch.cw * 0.84, W * 0.012);
+        x.fillStyle = '#f4f7ff'; x.beginPath(); x.roundRect(ch.x - ch.cw * 0.62, ch.top - W * 0.016, ch.cw * 1.24, W * 0.02, W * 0.01); x.fill();
+        casaTejado(x, cs, H * cs.alto, H, W, dpr);
+      }
+      // Trineo con su reno.
+      const sx = sleighX(), sy = sleighY(now);
+      x.strokeStyle = '#d9b44a'; x.lineWidth = 1.5 * dpr; x.beginPath(); x.moveTo(sx + W * 0.06, sy); x.lineTo(sx + W * 0.16, sy - H * 0.01); x.stroke();
+      x.fillStyle = '#8a5a34'; x.beginPath(); x.ellipse(sx + W * 0.2, sy - H * 0.01, W * 0.045, W * 0.022, 0, 0, 7); x.fill();
+      x.beginPath(); x.arc(sx + W * 0.245, sy - H * 0.028, W * 0.016, 0, 7); x.fill();
+      x.strokeStyle = '#5a3a1e'; x.lineWidth = 1.6 * dpr; x.beginPath(); x.moveTo(sx + W * 0.24, sy - H * 0.04); x.lineTo(sx + W * 0.23, sy - H * 0.065); x.moveTo(sx + W * 0.25, sy - H * 0.04); x.lineTo(sx + W * 0.265, sy - H * 0.065); x.stroke();
+      x.fillStyle = '#e8343f'; x.beginPath(); x.arc(sx + W * 0.262, sy - H * 0.026, W * 0.006, 0, 7); x.fill();
+      x.fillStyle = '#c62f3c'; x.beginPath(); x.moveTo(sx - W * 0.07, sy - H * 0.03); x.lineTo(sx + W * 0.06, sy - H * 0.01); x.quadraticCurveTo(sx + W * 0.07, sy + H * 0.03, sx + W * 0.02, sy + H * 0.03); x.lineTo(sx - W * 0.06, sy + H * 0.03); x.closePath(); x.fill();
+      x.strokeStyle = '#f0d77a'; x.lineWidth = 2 * dpr; x.beginPath(); x.moveTo(sx - W * 0.08, sy + H * 0.045); x.lineTo(sx + W * 0.05, sy + H * 0.045); x.quadraticCurveTo(sx + W * 0.08, sy + H * 0.045, sx + W * 0.08, sy + H * 0.025); x.stroke();
+      if (jugando && !regalo) dibujarRegalo(x, sx - W * 0.02, sy - H * 0.035, W * 0.04, COLORES_REGALO[dentro % COLORES_REGALO.length]);
+      if (regalo) dibujarRegalo(x, regalo.x, regalo.y, W * 0.055, regalo.col);
+      // Humo de colores al acertar y una cruz al fallar.
+      efectos = efectos.filter((e) => now - e.t < 900);
+      for (const e of efectos) {
+        const k = (now - e.t) / 900;
+        if (e.tipo === 'bien') {
+          const ex = e.casa ? chimDe(e.casa).x : e.x;
+          for (let j = 0; j < 3; j++) { x.globalAlpha = 0.7 * (1 - k); x.fillStyle = '#f4f7ff'; x.beginPath(); x.arc(ex + Math.sin(k * 5 + j) * W * 0.02, e.y - k * H * 0.12 - j * W * 0.03, W * (0.02 + k * 0.03), 0, 7); x.fill(); }
+          x.globalAlpha = 1 - k; x.fillStyle = '#ffe39a'; x.font = `600 ${Math.round(W * 0.06)}px Georgia, serif`; x.textAlign = 'center'; x.fillText('+1', ex, e.y - H * 0.08 - k * H * 0.08);
+        } else {
+          x.globalAlpha = 1 - k; x.strokeStyle = '#ff6b78'; x.lineWidth = 3 * dpr; const r = W * 0.03;
+          x.beginPath(); x.moveTo(e.x - r, e.y - r); x.lineTo(e.x + r, e.y + r); x.moveTo(e.x + r, e.y - r); x.lineTo(e.x - r, e.y + r); x.stroke();
+        }
+        x.globalAlpha = 1;
+      }
+    }
+    raf = requestAnimationFrame(cuadro);
+  }
+  dentro = 0; fallos = 0; pintarPie(); pie.classList.remove('mal');
+  raf = requestAnimationFrame(cuadro);
+  tapa(caja, '', 'Empezar', empezar);
+}
+
+/* ---------- Juego: reno saltarín (recoger 15 regalos saltando de tejado en tejado) ---------- */
+function reno(n) {
+  const META = 15;
+  document.getElementById('jSub').textContent = `El reno corre por los tejados. Toca para saltar los huecos y recoge ${META} regalos. Si cae a la calle, se vuelve a empezar.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('reno'), viejo = document.getElementById('renoCv'), c = viejo.cloneNode(true); viejo.replaceWith(c);
+  caja.querySelector('.tapa')?.remove();
+  const x = c.getContext('2d'), pie = document.getElementById('renoPie'), cuentaEl = document.getElementById('renoCuenta'), estadoEl = document.getElementById('renoEstado');
+  const copos = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.3, v: 0.02 + Math.random() * 0.04 }));
+  let W = 0, H = 0, dpr = 1, raf = 0, ult = 0, jugando = false, casas = [], regalos = [], chispas = [], cogidos = 0, y = 0, vy = 0, enSuelo = true, pedido = -1, ultSuelo = 0, cayendo = false;
+  const SUELO = 0.7;
+  const teclas = (e) => { if ((e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') && jugando) { saltar(); e.preventDefault(); } };
+  document.addEventListener('keydown', teclas);
+  pararJuego = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', teclas); jugando = false; pararJuego = null; };
+  function medir() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (w && (w !== W || h !== H)) {
+      const kx = W ? w / W : 1, ky = H ? h / H : 1; W = c.width = w; H = c.height = h;
+      for (const cs of casas) { cs.x *= kx; cs.w *= kx; } for (const r of regalos) { r.x *= kx; r.y *= ky; } y *= ky; vy *= ky;
+    }
+  }
+  const renoX = () => W * 0.24, suelo = () => H * SUELO;
+  function nuevaCasa(x0, w) {
+    const cs = { x: x0, w: w || W * (0.32 + Math.random() * 0.22), pared: PAREDES_NOCHE[Math.floor(Math.random() * PAREDES_NOCHE.length)], vent: 2 + Math.floor(Math.random() * 2) };
+    // Un regalo sobre el tejado y, a veces, otro en el aire encima del hueco siguiente.
+    regalos.push({ x: cs.x + cs.w * (0.4 + Math.random() * 0.3), y: suelo() - H * (Math.random() < 0.5 ? 0.05 : 0.15), col: COLORES_REGALO[Math.floor(Math.random() * COLORES_REGALO.length)] });
+    return cs;
+  }
+  function hueco() { return W * Math.min(0.22, 0.09 + Math.random() * 0.07 + cogidos * 0.004); }
+  function rellenar() {
+    if (!casas.length) casas.push({ x: -W * 0.1, w: W * 0.95, pared: PAREDES_NOCHE[0], vent: 3 });
+    while (casas[casas.length - 1].x < W * 1.6) {
+      const u = casas[casas.length - 1], g = hueco(), cs = nuevaCasa(u.x + u.w + g);
+      if (Math.random() < 0.45) regalos.push({ x: u.x + u.w + g / 2, y: suelo() - H * 0.2, col: COLORES_REGALO[Math.floor(Math.random() * COLORES_REGALO.length)] });
+      casas.push(cs);
+    }
+    while (casas.length && casas[0].x + casas[0].w < -W * 0.2) casas.shift();
+    regalos = regalos.filter((r) => r.x > -W * 0.1);
+  }
+  function sobreTejado() { const rx = renoX(); return casas.some((cs) => rx > cs.x - W * 0.025 && rx < cs.x + cs.w + W * 0.015); }
+  function saltar() {
+    if (!jugando || cayendo) return;
+    const now = performance.now();
+    if (enSuelo || now - ultSuelo < 90) { vy = -H * 1.05; enSuelo = false; ultSuelo = 0; } else pedido = now;
+  }
+  c.addEventListener('pointerdown', (e) => { e.preventDefault(); saltar(); });
+  function empezar() {
+    casas = []; regalos = []; chispas = []; cogidos = 0; y = suelo(); vy = 0; enSuelo = true; cayendo = false; pedido = -1; jugando = true;
+    pie.classList.remove('mal'); cuentaEl.textContent = `0 de ${META} regalos`; estadoEl.textContent = 'Toca para saltar';
+    medir(); rellenar(); regalos = regalos.filter((r) => r.x > W * 0.5);
+  }
+  function perder() {
+    jugando = false; pie.classList.add('mal'); estadoEl.textContent = '¡Se cayó!';
+    setTimeout(() => tapa(caja, `El reno se cayó a la calle con ${cogidos} regalos. La puerta sigue cerrada… ¡prueba otra vez!`, 'Volver a intentarlo', empezar), 400);
+  }
+  function mover(dt, now) {
+    const v = W * (0.3 + cogidos * 0.008);
+    for (const cs of casas) cs.x -= v * dt;
+    for (const r of regalos) r.x -= v * dt;
+    rellenar();
+    const yAnt = y; vy += H * 2.6 * dt; y += vy * dt;
+    if (!cayendo && vy >= 0 && yAnt <= suelo() + 1 && y >= suelo()) {
+      if (sobreTejado()) { y = suelo(); vy = 0; if (!enSuelo) enSuelo = true; ultSuelo = now; if (now - pedido < 140) { pedido = -1; vy = -H * 1.05; enSuelo = false; } }
+      else { enSuelo = false; cayendo = true; }
+    }
+    if (enSuelo && !sobreTejado()) { enSuelo = false; ultSuelo = now; }
+    if (y > H * 1.15) return perder();
+    const rx = renoX(), ry = y - H * 0.05;
+    regalos = regalos.filter((r) => {
+      if (Math.hypot(r.x - rx, r.y - ry) < W * 0.08) {
+        cogidos++; cuentaEl.textContent = `${cogidos} de ${META} regalos`;
+        for (let j = 0; j < 10; j++) chispas.push({ x: r.x, y: r.y, vx: (Math.random() - 0.5) * W * 0.6, vy: -Math.random() * H * 0.5, t: now, col: r.col[1] });
+        if (cogidos >= META) {
+          jugando = false; cuentaEl.textContent = '¡Lo has conseguido!'; estadoEl.textContent = '';
+          hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (err) { /* sin almacenamiento */ }
+          setTimeout(() => mostrarPremio(n), 1100);
+        }
+        return false;
+      }
+      return true;
+    });
+  }
+  function dibujarReno(rx, fy, now) {
+    const s = W * 0.05, paso = enSuelo && jugando ? Math.sin(now / 70) : 0.6;
+    x.strokeStyle = '#5a3a1e'; x.lineWidth = s * 0.16; x.lineCap = 'round';
+    for (const [dx, f] of [[-0.55, 1], [-0.3, -1], [0.35, 1], [0.6, -1]]) { x.beginPath(); x.moveTo(rx + dx * s, fy - s * 0.9); x.lineTo(rx + dx * s + paso * f * s * 0.25, fy); x.stroke(); }
+    x.fillStyle = '#8a5a34'; x.beginPath(); x.ellipse(rx, fy - s * 1.05, s * 0.95, s * 0.45, 0, 0, 7); x.fill();
+    x.fillStyle = '#f3e3c3'; x.beginPath(); x.ellipse(rx - s * 0.95, fy - s * 1.15, s * 0.18, s * 0.12, 0, 0, 7); x.fill();
+    x.fillStyle = '#8a5a34'; x.beginPath(); x.moveTo(rx + s * 0.6, fy - s * 1.2); x.lineTo(rx + s * 0.95, fy - s * 1.9); x.lineTo(rx + s * 1.2, fy - s * 1.75); x.lineTo(rx + s * 0.95, fy - s * 1.0); x.closePath(); x.fill();
+    x.beginPath(); x.ellipse(rx + s * 1.2, fy - s * 1.95, s * 0.38, s * 0.26, 0.3, 0, 7); x.fill();
+    x.strokeStyle = '#d9b44a'; x.lineWidth = s * 0.1;
+    x.beginPath(); x.moveTo(rx + s * 1.05, fy - s * 2.15); x.lineTo(rx + s * 0.85, fy - s * 2.7); x.lineTo(rx + s * 0.6, fy - s * 2.8); x.moveTo(rx + s * 0.92, fy - s * 2.5); x.lineTo(rx + s * 1.15, fy - s * 2.75); x.stroke();
+    x.fillStyle = '#e8343f'; x.beginPath(); x.arc(rx + s * 1.58, fy - s * 1.88, s * 0.13, 0, 7); x.fill();
+    x.fillStyle = '#1a0d0a'; x.beginPath(); x.arc(rx + s * 1.25, fy - s * 2.02, s * 0.06, 0, 7); x.fill();
+    x.fillStyle = '#c62f3c'; x.fillRect(rx + s * 0.45, fy - s * 1.35, s * 0.25, s * 0.5);
+  }
+  function cuadro(now) {
+    medir();
+    const dt = Math.min(0.05, (now - (ult || now)) / 1000); ult = now;
+    if (W) {
+      if (!casas.length) { y = suelo(); rellenar(); regalos = regalos.filter((r) => r.x > W * 0.5); }
+      if (jugando) mover(dt, now);
+      cieloNoche(x, W, H, copos, now, dpr);
+      for (const cs of casas) casaTejado(x, cs, suelo(), H, W, dpr);
+      for (const r of regalos) dibujarRegalo(x, r.x, r.y + Math.sin(now / 300 + r.x) * H * 0.006, W * 0.05, r.col);
+      dibujarReno(renoX(), y, now);
+      chispas = chispas.filter((p) => now - p.t < 700);
+      for (const p of chispas) { const k = (now - p.t) / 1000; x.globalAlpha = 1 - k / 0.7; x.fillStyle = p.col; x.beginPath(); x.arc(p.x + p.vx * k, p.y + p.vy * k + H * 1.2 * k * k, 2.4 * dpr, 0, 7); x.fill(); }
+      x.globalAlpha = 1;
+    }
+    raf = requestAnimationFrame(cuadro);
+  }
+  cuentaEl.textContent = `0 de ${META} regalos`; estadoEl.textContent = 'Toca para saltar'; pie.classList.remove('mal');
+  raf = requestAnimationFrame(cuadro);
+  tapa(caja, '', 'Empezar', empezar);
 }
 
 // Capa que tapa un juego con un texto y un botón (empezar o reintentar).
