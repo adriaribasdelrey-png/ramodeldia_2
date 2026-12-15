@@ -9,7 +9,11 @@
 <style>html,body{margin:0;height:100%;background:#f6efe2;color:#5b3a24;font:600 17px/1.4 system-ui,sans-serif}body{display:flex;align-items:center;justify-content:center;text-align:center}a{color:#7a1f2e}</style>
 <script>
   // La página principal es el juego de la mascota. El diario (ramo del día, calendario y álbum) está en diario.html.
-  location.replace('mascota/' + location.hash);
+  // Días con ramo especial: al abrir la app sale primero el ramo (con su entrada especial) y desde ahí se va a la mascota.
+  var ESPECIALES = ['2026-12-16'], hoy = '';
+  try { hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }); } catch (e) { /* navegador antiguo */ }
+  if (ESPECIALES.indexOf(hoy) >= 0) location.replace('dias/' + hoy + '.html?especial=1');
+  else location.replace('mascota/' + location.hash);
 </script>
 </head>
 <body>

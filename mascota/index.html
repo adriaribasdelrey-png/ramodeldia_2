@@ -2,6 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>
+  // Día con ramo especial: si se entra directamente a la mascota (p. ej. desde el icono del móvil), primero se enseña el ramo una vez por visita.
+  (function () { try {
+    var hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+    if (['2026-12-16'].indexOf(hoy) >= 0 && !sessionStorage.getItem('ramo-especial-' + hoy)) location.replace('../dias/' + hoy + '.html?especial=1');
+  } catch (e) { /* sin fecha o sin almacenamiento: se queda en la mascota */ } })();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tu mascota</title>
 <meta name="claude:search" content="Juego de mascota virtual en pixel art para el móvil. Creas un animal (gato, perro, tigre, cabra, caballo, jirafa u oveja), lo cuidas en tiempo real y llevas una granja de invierno: plantas, cosechas, vendes en un mercado con precios diarios y cumples encargos de vecinos.">

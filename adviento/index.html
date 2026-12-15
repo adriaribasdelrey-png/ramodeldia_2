@@ -166,6 +166,17 @@
     box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
   .estrellas canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
   #chimPie.mal #chimFallos,#renoPie.mal #renoEstado{color:#b3263a}
+  .galleta-caja{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 35%,#3a2a4a,#1a1430);box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
+  .galleta{width:84%;aspect-ratio:1;border-radius:50%;display:grid;gap:4%;padding:13%;box-sizing:border-box;
+    background:radial-gradient(circle at 40% 35%,#e3a866,#c4803f 60%,#9c5f2a);box-shadow:inset 0 -6px 0 rgba(90,50,20,.35),inset 0 4px 0 rgba(255,220,170,.35),0 6px 14px rgba(0,0,0,.35)}
+  .gota{border:0;padding:0;border-radius:50%;cursor:pointer;background:rgba(120,70,30,.28);box-shadow:inset 0 2px 3px rgba(80,40,10,.35);transition:transform .15s,background .2s}
+  .gota:active{transform:scale(.92)}
+  .gota.ver,.gota.bien{background:radial-gradient(circle at 35% 30%,#fff,#ffe1ec 55%,#f4a7c0);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.25)}
+  .gota.bien{background:radial-gradient(circle at 35% 30%,#fff,#e6f7ff 55%,#9fd3e6)}
+  .gota.mal{background:#b3263a;animation:errorBola .3s;--dx:0px;--dy:0px}
+  .galleta.mirar .gota{cursor:default}
+  #galPie.mal #galVidas{color:#b3263a}
   #estrPie.mal #estrTiempo{color:#b3263a}
   .distinta{position:relative;display:grid;gap:5px;padding:10px;aspect-ratio:1;border-radius:12px;overflow:hidden;
     background:radial-gradient(circle at 50% 30%,#1c2c55,#0c1530);box-shadow:0 0 0 1px rgba(184,144,42,.6),0 8px 18px rgba(20,20,40,.3)}
@@ -321,6 +332,8 @@
       <div class="t-pie" id="chimPie" hidden aria-live="polite"><span id="chimCuenta">0 de 10 regalos</span><span id="chimFallos">Fallos: 0 de 5</span></div>
       <div class="estrellas" id="reno" hidden><canvas id="renoCv" aria-label="Reno corriendo por los tejados: toca para saltar los huecos y recoger regalos"></canvas></div>
       <div class="t-pie" id="renoPie" hidden aria-live="polite"><span id="renoCuenta">0 de 15 regalos</span><span id="renoEstado">Toca para saltar</span></div>
+      <div class="galleta-caja" id="galletas" hidden aria-label="Galleta: memoriza dónde está el glaseado y luego toca esos mismos puntos"><div class="galleta" id="galleta"></div></div>
+      <div class="t-pie" id="galPie" hidden aria-live="polite"><span id="galRonda">Galleta 1 de 6</span><span id="galVidas">Vidas: 3</span></div>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -364,6 +377,7 @@ const DIAS = {
   13: { juego: 'estrellas', vale: 'un paseo por Paseo de Gracia para ver juntos las luces de Navidad.' },
   14: { juego: 'chimenea', vale: 'una tarde de chocolate con churros juntos.' },
   15: { juego: 'reno', vale: 'un masaje de 15 minutos, cuando tú quieras.' },
+  16: { juego: 'galletas', vale: 'un desayuno juntos en una cafetería.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1055,9 +1069,9 @@ function abrirTarjeta(k) {
   const tipo = DIAS[k.n].juego;
   const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'],
     bolas: ['bolas', 'bolasPie'], palabra: ['palabra', 'palPie'], torre: ['torre', 'torrePie'],
-    distinta: ['distinta', 'distPie'], estrellas: ['estrellas', 'estrPie'], chimenea: ['chimenea', 'chimPie'], reno: ['reno', 'renoPie'] };
+    distinta: ['distinta', 'distPie'], estrellas: ['estrellas', 'estrPie'], chimenea: ['chimenea', 'chimPie'], reno: ['reno', 'renoPie'], galletas: ['galletas', 'galPie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre, distinta, estrellas, chimenea, reno }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre, distinta, estrellas, chimenea, reno, galletas }[tipo] || parejas)(k.n);
 }
 
 /* ---------- Juego: la bola distinta (12 rondas en 60 s; cada fallo resta 3 s) ---------- */
@@ -1587,6 +1601,62 @@ function reno(n) {
   }
   cuentaEl.textContent = `0 de ${META} regalos`; estadoEl.textContent = 'Toca para saltar'; pie.classList.remove('mal');
   raf = requestAnimationFrame(cuadro);
+  tapa(caja, '', 'Empezar', empezar);
+}
+
+/* ---------- Juego: decora las galletas (memorizar el glaseado; 6 galletas, 3 vidas) ---------- */
+function galletas(n) {
+  const RONDAS = [[3, 3], [3, 4], [4, 5], [4, 6], [4, 7], [5, 8]], VIDAS = 3; // [lado de la rejilla, puntos de glaseado]
+  document.getElementById('jSub').textContent = `Mira dónde va el glaseado de cada galleta. Cuando desaparezca, toca los mismos puntos. Decora ${RONDAS.length} galletas; tienes ${VIDAS} vidas.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('galletas'), gal = document.getElementById('galleta'), pie = document.getElementById('galPie');
+  const rondaEl = document.getElementById('galRonda'), vidasEl = document.getElementById('galVidas');
+  caja.querySelector('.tapa')?.remove();
+  let ronda = 0, vidas = VIDAS, buenos = new Set(), puestos = 0, jugando = false, relojes = [];
+  pararJuego = () => { relojes.forEach(clearTimeout); jugando = false; pararJuego = null; };
+  const luego = (f, ms) => relojes.push(setTimeout(f, ms));
+  const pintarVidas = () => { vidasEl.textContent = `Vidas: ${'♥'.repeat(vidas)}${'♡'.repeat(VIDAS - vidas)}`; };
+  function galleta() {
+    const [N, P] = RONDAS[ronda];
+    rondaEl.textContent = `Galleta ${ronda + 1} de ${RONDAS.length}`;
+    const todos = Array.from({ length: N * N }, (_, i) => i);
+    buenos = new Set(todos.sort(() => Math.random() - 0.5).slice(0, P)); puestos = 0; jugando = false;
+    gal.style.gridTemplateColumns = `repeat(${N},1fr)`; gal.classList.add('mirar');
+    gal.replaceChildren(...Array.from({ length: N * N }, (_, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'gota' + (buenos.has(i) ? ' ver' : '');
+      b.setAttribute('aria-label', 'Punto de la galleta');
+      b.addEventListener('click', () => tocar(b, i));
+      return b;
+    }));
+    // Se enseña el glaseado un rato y luego se borra.
+    luego(() => { gal.querySelectorAll('.ver').forEach((b) => b.classList.remove('ver')); gal.classList.remove('mirar'); jugando = true; }, 2600 - ronda * 160);
+  }
+  function tocar(b, i) {
+    if (!jugando || b.classList.contains('bien')) return;
+    if (buenos.has(i)) {
+      b.classList.add('bien'); puestos++;
+      if (puestos === buenos.size) {
+        jugando = false; ronda++;
+        if (ronda >= RONDAS.length) {
+          rondaEl.textContent = '¡Lo has conseguido!';
+          hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (err) { /* sin almacenamiento */ }
+          luego(() => mostrarPremio(n), 1000);
+        } else luego(galleta, 700);
+      }
+      return;
+    }
+    vidas--; pintarVidas();
+    b.classList.remove('mal'); void b.offsetWidth; b.classList.add('mal');
+    pie.classList.add('mal'); luego(() => pie.classList.remove('mal'), 450);
+    if (vidas <= 0) {
+      jugando = false;
+      gal.querySelectorAll('.gota').forEach((g, k) => { if (buenos.has(k) && !g.classList.contains('bien')) g.classList.add('ver'); });
+      luego(() => tapa(caja, `Se quedó sin vidas en la galleta ${ronda + 1}. La puerta sigue cerrada… ¡prueba otra vez!`, 'Volver a intentarlo', empezar), 900);
+    }
+  }
+  function empezar() { ronda = 0; vidas = VIDAS; pintarVidas(); pie.classList.remove('mal'); galleta(); }
+  gal.style.gridTemplateColumns = 'repeat(3,1fr)'; gal.replaceChildren(...Array.from({ length: 9 }, () => { const b = document.createElement('span'); b.className = 'gota'; return b; }));
+  rondaEl.textContent = `Galleta 1 de ${RONDAS.length}`; pintarVidas(); pie.classList.remove('mal');
   tapa(caja, '', 'Empezar', empezar);
 }
 

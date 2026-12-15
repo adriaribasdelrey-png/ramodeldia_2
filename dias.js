@@ -24,7 +24,7 @@ window.RAMOS = [
   { fecha: "2026-12-13", estilo: "Vidriera", fondo: "#15121f", colores: ["#c8243c", "#2456b8", "#f0a422"] },
   { fecha: "2026-12-14", estilo: "Línea fina", fondo: "#161a36", colores: ["#f29bb2", "#9fd3e6", "#8fc4a2"] },
   { fecha: "2026-12-15", estilo: "Risografía", fondo: "#f3eee2", colores: ["#f15060", "#3255a4", "#ffd23f"] },
-  { fecha: "2026-12-16", estilo: "Ilustración de tinta", fondo: "#f6f1e6", colores: ["#3f6e9c", "#f2c46d", "#7a9a5b"] },
+  { fecha: "2026-12-16", estilo: "Pixel art", fondo: "#2b2350", colores: ["#e0287a", "#ff8a2a", "#4f8a3a"] },
   { fecha: "2026-12-17", estilo: "Realista", fondo: "#13201a", colores: ["#d9576b", "#f5c26b", "#9bb08a"] }
 ];
 window.DIAS = window.RAMOS.map((r) => r.fecha);
