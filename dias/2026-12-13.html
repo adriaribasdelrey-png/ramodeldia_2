@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ramo del día</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#d7e3e8">
+<meta name="theme-color" content="#15121f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,800;1,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
 <style>
-  /* Estilo 5 · Papel recortado (3.ª vuelta): collage nórdico con dalias rojo baya, anémonas rosa y margaritas miel, abetos y copos sobre azul niebla */
-  :root{ --fondo:#d7e3e8;--marca:#c8323f;--fecha:#1e3346;--saludo:#2f5d50;--f-marca:"Nunito",system-ui,sans-serif;--f-fecha:"Nunito",system-ui,sans-serif;--f-saludo:"Nunito",system-ui,sans-serif;--p-marca:800;--p-fecha:800;--p-saludo:italic 600;color-scheme:light }
+  /* Estilo especial · Vidriera: flores de cristal rubí, zafiro y ámbar unidas con plomo, delante de un ventanal gótico por el que entra la luz */
+  :root{ --fondo:#15121f;--marca:#f0a422;--fecha:#f6e9c8;--saludo:#e9a6b4;--f-marca:"Cinzel",Georgia,serif;--f-fecha:"Cinzel",Georgia,serif;--f-saludo:"Cormorant Garamond",Georgia,serif;--p-marca:700;--p-fecha:500;--p-saludo:italic 500;color-scheme:dark }
   [hidden]{display:none!important}
   html,body{margin:0;height:100%;background:var(--fondo);color:var(--fecha);overflow:hidden;overscroll-behavior:none;
     -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -39,11 +39,11 @@
 </script>
 </head>
 <body>
-<canvas id="lienzo" aria-label="Animación: un ramo de papel recortado en rojo baya, rosa y miel, con abetos y copos de nieve, que nace de confeti y gira"></canvas>
+<canvas id="lienzo" aria-label="Animación: un ramo de vidriera, con flores de cristal rubí, zafiro y ámbar unidas con plomo, que nace de esquirlas de cristal de colores y gira delante de un ventanal iluminado"></canvas>
 <header class="cabecera" id="cab">
   <span class="marca">Ramo del día</span>
   <span class="fecha">Domingo, 13 de diciembre</span>
-  <span class="saludo">Buenos días. Dalias rojas, copos de papel y un domingo sin prisa para ti.</span>
+  <span class="saludo">Buenos días. Hoy la luz entra de colores, como en una vidriera.</span>
 </header>
 <main class="solo" id="solo" hidden>
   <h1>Ramo del día</h1>
@@ -93,344 +93,241 @@ window.M = { DPR: 1, S: 1, W: 0, H: 0 };
 
 </script>
 <script>
-// Estilo 5 · Papel recortado (3.ª vuelta): collage nórdico de invierno sobre azul niebla, con dalias rojo baya,
-// anémonas rosa nórdico de corazón flecado y margaritas miel de pétalos con pliegue; abetos y copos de papel.
+// Estilo especial · Vidriera: flores de cristal de colores unidas con plomo, delante de un ventanal gótico
+// por el que entra la luz y se mueve despacio.
 window.ESTILO = (() => {
   const { TAU, jit, camino, rgba, mezcla } = window.U;
   const M = window.M;
   const C = {
-    fondo: '#d7e3e8', fondo2: '#bfd2db', fondoC: '#eef3f4',
-    rojo: '#c8323f', rosa: '#f0a6a0', miel: '#e0a43a', abeto: '#2f5d50',
-    nieve: '#fbf7f0', noche: '#1e3346',
+    fondo: '#15121f', muro: '#1d1929', plomo: '#17141d', plomoL: '#3a3444',
+    rubi: '#c8243c', zafiro: '#2456b8', ambar: '#f0a422', esmeralda: '#1f8f5a', violeta: '#6b3fa0',
+    luz: '#fff4d6', crema: '#f6e9c8',
   };
-  const BASE = { dalia: C.rojo, anemona: C.rosa, margarita: C.miel };
-  const CONFETI = [C.rojo, C.rosa, C.miel, C.nieve, mezcla(C.abeto, '#ffffff', 0.2)];
-  const sombra = (c, r) => { c.shadowColor = 'rgba(30,51,70,0.32)'; c.shadowBlur = r * 0.1; c.shadowOffsetX = r * 0.03; c.shadowOffsetY = r * 0.06; };
-  const sinSombra = (c) => { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetX = 0; c.shadowOffsetY = 0; };
-  // Canto del papel: filo claro muy fino, como el corte de unas tijeras.
-  const canto = (c, R, a = 0.22) => { sinSombra(c); c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = Math.max(1, R * 0.018); c.stroke(); };
+  const BASE = { rubi: C.rubi, zafiro: C.zafiro, ambar: C.ambar };
+  const CENTRO = { rubi: C.ambar, zafiro: C.ambar, ambar: C.rubi };
+  const VIDRIOS = [C.rubi, C.zafiro, C.ambar, C.esmeralda, C.violeta, '#d9673a', '#3a8fb0'];
 
-  // Copo de nieve recortado: seis brazos con ramitas.
-  function copo(c, r) {
-    c.lineCap = 'round'; c.lineWidth = Math.max(1, r * 0.16);
-    c.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * TAU, ca = Math.cos(a), sa = Math.sin(a);
-      c.moveTo(0, 0); c.lineTo(ca * r, sa * r);
-      for (const f of [0.45, 0.72]) {
-        const px = ca * r * f, py = sa * r * f, l = r * (0.36 - f * 0.18);
-        for (const s of [-1, 1]) { const b = a + s * 0.75; c.moveTo(px, py); c.lineTo(px + Math.cos(b) * l, py + Math.sin(b) * l); }
-      }
-    }
-    c.stroke();
-  }
-  function estrella(c, r, puntas = 6, int = 0.5) {
-    c.beginPath();
-    for (let i = 0; i < puntas * 2; i++) {
-      const a = -Math.PI / 2 + i / (puntas * 2) * TAU, rr = i % 2 ? r * int : r;
-      if (i) c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
-    c.closePath();
-  }
-  // Abeto de papel: tres triángulos apilados con nieve en las puntas.
-  function abeto(c, x, y, h, col) {
-    c.save(); c.translate(x, y);
-    for (let k = 0; k < 3; k++) {
-      const top = -h * (0.42 + k * 0.29), base = -h * (k * 0.27), w = h * (0.34 - k * 0.08);
-      sombra(c, h * 0.5);
-      c.fillStyle = col; c.beginPath(); c.moveTo(0, top); c.lineTo(w, base); c.lineTo(-w, base); c.closePath(); c.fill();
-      sinSombra(c);
-      c.fillStyle = C.nieve; c.beginPath(); c.moveTo(0, top); c.lineTo(w * 0.32, top + (base - top) * 0.3); c.lineTo(0, top + (base - top) * 0.22); c.lineTo(-w * 0.32, top + (base - top) * 0.3); c.closePath(); c.fill();
-    }
+  // Un trozo de cristal: color con luz que entra por el centro, vetas y plomo alrededor.
+  function cristal(c, pts, col, R, luzX = 0, luzY = 0) {
+    camino(c, pts);
+    const g = c.createRadialGradient(luzX, luzY, R * 0.05, luzX, luzY, R * 1.1);
+    g.addColorStop(0, mezcla(col, '#ffffff', 0.45)); g.addColorStop(0.5, col); g.addColorStop(1, mezcla(col, '#000000', 0.35));
+    c.fillStyle = g; c.fill();
+    c.save(); camino(c, pts); c.clip();
+    c.globalAlpha = 0.18; c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1, R * 0.012);
+    for (let k = -3; k <= 3; k++) { c.beginPath(); c.moveTo(-R + k * R * 0.22, -R); c.lineTo(R * 0.3 + k * R * 0.22, R); c.stroke(); }
     c.restore();
+    camino(c, pts);
+    c.lineJoin = 'round'; c.strokeStyle = C.plomo; c.lineWidth = Math.max(1.5, R * 0.065); c.stroke();
+    c.strokeStyle = rgba('#8a8296', 0.35); c.lineWidth = Math.max(0.6, R * 0.015); c.stroke();
   }
-  // Pétalo puntiagudo de dalia.
-  function petaloPunta(c, ang, d, ln, w, col, R) {
+  // Pétalo en forma de gota, partido en dos cristales (más claro y más oscuro).
+  function petalo(c, ang, r0, r1, w, col, R) {
+    const p = [], q = [];
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10, r = r0 + (r1 - r0) * u, ww = w * Math.sin(Math.PI * Math.pow(u, 0.8));
+      p.push([r, -ww]); q.push([r, ww]);
+    }
+    const izq = p.concat([[r1, 0], [r0, 0]]), der = q.concat([[r1, 0], [r0, 0]]);
     c.save(); c.rotate(ang);
-    c.beginPath(); c.moveTo(d, 0);
-    c.quadraticCurveTo(d + ln * 0.45, -w, d + ln, 0);
-    c.quadraticCurveTo(d + ln * 0.45, w, d, 0);
-    c.fillStyle = col; c.fill();
-    canto(c, R, 0.2);
+    cristal(c, izq, mezcla(col, '#ffffff', 0.12), R, r0, 0);
+    cristal(c, der, mezcla(col, '#000000', 0.12), R, r0, 0);
     c.restore();
   }
-  // Pétalo largo con un pliegue en el centro (dos tonos), de margarita.
-  function petaloPliegue(c, ang, ln, w, col, R) {
-    c.save(); c.rotate(ang);
-    c.fillStyle = mezcla(col, '#7a4a10', 0.2);
-    c.beginPath(); c.moveTo(R * 0.12, 0); c.quadraticCurveTo(ln * 0.55, w * 1.1, ln, 0); c.closePath(); c.fill();
-    c.fillStyle = mezcla(col, '#ffffff', 0.18);
-    c.beginPath(); c.moveTo(R * 0.12, 0); c.quadraticCurveTo(ln * 0.55, -w * 1.1, ln, 0); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(R * 0.12, 0); c.quadraticCurveTo(ln * 0.55, -w * 1.1, ln, 0); c.quadraticCurveTo(ln * 0.55, w * 1.1, R * 0.12, 0);
-    canto(c, R, 0.16);
-    c.restore();
-  }
-  // Hoja lanceolada recortada, con muescas en el borde.
-  function hoja(c, x, y, ang, ln, R) {
+  function hoja(c, x, y, ang, ln, col, R) {
     c.save(); c.translate(x, y); c.rotate(ang);
-    sombra(c, R);
-    c.fillStyle = C.abeto;
-    c.beginPath(); c.moveTo(0, 0);
-    const n = 4;
-    for (let i = 1; i <= n; i++) { const t = i / n, w = ln * 0.2 * Math.sin(Math.PI * Math.min(0.98, t)); c.lineTo(ln * (t - 0.12), -w * 1.15); c.lineTo(ln * t, -w * 0.7); }
-    for (let i = n; i >= 1; i--) { const t = i / n, w = ln * 0.2 * Math.sin(Math.PI * Math.min(0.98, t)); c.lineTo(ln * t, w * 0.7); c.lineTo(ln * (t - 0.12), w * 1.15); }
-    c.closePath(); c.fill();
-    canto(c, R, 0.22);
-    c.strokeStyle = mezcla(C.abeto, '#ffffff', 0.35); c.lineWidth = Math.max(1, ln * 0.025);
-    c.beginPath(); c.moveTo(ln * 0.04, 0); c.lineTo(ln * 0.86, 0); c.stroke();
+    const a = [], b = [];
+    for (let i = 0; i <= 8; i++) { const u = i / 8, w = ln * 0.24 * Math.sin(Math.PI * u); a.push([ln * u, -w]); b.push([ln * u, w]); }
+    cristal(c, a.concat([[ln, 0], [0, 0]]), col, R, ln * 0.4, -ln * 0.05);
+    cristal(c, b.concat([[ln, 0], [0, 0]]), mezcla(col, '#000000', 0.18), R, ln * 0.4, ln * 0.05);
     c.restore();
   }
-
-  const flores = {
-    // Dalia: cuatro coronas de pétalos puntiagudos, cada una más clara y más pequeña.
-    dalia(c, R, col, rng) {
-      const a0 = rng() * TAU;
-      const capas = [[0.18, 0.84, 0.2, 12, mezcla(col, C.noche, 0.22)], [0.14, 0.66, 0.18, 11, col], [0.1, 0.48, 0.16, 9, mezcla(col, '#ffffff', 0.16)], [0.06, 0.3, 0.13, 7, mezcla(col, C.rosa, 0.45)]];
-      capas.forEach(([d, ln, w, n, cc], k) => {
-        sombra(c, R);
-        for (let i = 0; i < n; i++) petaloPunta(c, a0 + k * 0.29 + i / n * TAU + jit(rng, 0.06), R * d, R * ln * (1 + jit(rng, 0.07)), R * w, cc, R);
-      });
-      sombra(c, R * 0.5);
-      c.fillStyle = C.miel; c.beginPath(); c.arc(0, 0, R * 0.1, 0, TAU); c.fill();
-      canto(c, R, 0.3);
-    },
-    // Anémona: seis pétalos anchos y un gran corazón oscuro con flecos recortados.
-    anemona(c, R, col, rng) {
-      const a0 = rng() * TAU;
-      for (const [esc, n, tono, fase] of [[1, 6, mezcla(col, C.rojo, 0.18), 0.5], [0.8, 6, col, 0]]) {
-        sombra(c, R);
-        for (let i = 0; i < n; i++) {
-          c.save(); c.rotate(a0 + (i + fase) / n * TAU);
-          const L = R * esc * (1 + jit(rng, 0.05)), w = L * 0.5;
-          c.beginPath(); c.moveTo(0, 0);
-          c.bezierCurveTo(L * 0.15, -w, L * 0.95, -w * 1.05, L * 0.98, 0);
-          c.bezierCurveTo(L * 0.95, w * 1.05, L * 0.15, w, 0, 0);
-          c.fillStyle = tono; c.fill();
-          canto(c, R, 0.24);
-          c.restore();
-        }
-      }
-      // Flecos: una estrella fina de muchas puntas.
-      sombra(c, R * 0.5);
-      c.fillStyle = C.noche;
-      c.save(); c.rotate(a0); estrella(c, R * 0.36, 18, 0.62); c.fill(); c.restore();
-      sinSombra(c);
-      c.fillStyle = mezcla(C.noche, '#ffffff', 0.1); c.beginPath(); c.arc(0, 0, R * 0.17, 0, TAU); c.fill();
-      c.fillStyle = C.nieve;
-      for (let i = 0; i < 9; i++) { const a = a0 + i / 9 * TAU; c.beginPath(); c.arc(Math.cos(a) * R * 0.27, Math.sin(a) * R * 0.27, R * 0.02, 0, TAU); c.fill(); }
-    },
-    // Margarita miel: muchos pétalos estrechos plegados y un botón de papel rojo.
-    margarita(c, R, col, rng) {
-      const a0 = rng() * TAU, n = 14;
-      sombra(c, R);
-      for (let i = 0; i < n; i++) petaloPliegue(c, a0 + i / n * TAU + jit(rng, 0.05), R * (0.95 + jit(rng, 0.05)), R * 0.11, col, R);
-      sombra(c, R * 0.6);
-      c.fillStyle = C.rojo; c.beginPath(); c.arc(0, 0, R * 0.24, 0, TAU); c.fill();
-      canto(c, R, 0.25);
-      c.fillStyle = mezcla(C.rojo, C.noche, 0.3);
-      for (let i = 0; i < 14; i++) { const a = i * 2.4, r = R * 0.18 * Math.sqrt((i + 0.5) / 14); c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, R * 0.022, 0, TAU); c.fill(); }
-      sinSombra(c);
-    },
-  };
 
   return {
-    semilla: 20261213, tipos: ['dalia', 'anemona', 'margarita'], nChispas: 38, burst: 1.1,
+    semilla: 20261213, tipos: ['rubi', 'zafiro', 'ambar'], nChispas: 34, burst: 1.0,
 
     pintarFondo(c, W, H, rng) {
-      const g = c.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, C.fondoC); g.addColorStop(0.5, C.fondo); g.addColorStop(1, C.fondo2);
+      c.fillStyle = C.fondo; c.fillRect(0, 0, W, H);
+      // Ventanal gótico con cristales irregulares, apagado para que el ramo destaque.
+      const vx = W * 0.5, vw = Math.min(W * 0.86, H * 0.62), vt = H * 0.06, vb = H * 0.98, r = vw / 2;
+      const arco = () => {
+        c.beginPath(); c.moveTo(vx - r, vb); c.lineTo(vx - r, vt + r * 0.9);
+        c.quadraticCurveTo(vx - r, vt, vx, vt - r * 0.05); c.quadraticCurveTo(vx + r, vt, vx + r, vt + r * 0.9);
+        c.lineTo(vx + r, vb); c.closePath();
+      };
+      c.save(); arco(); c.clip();
+      const cel = vw / 7, cols = Math.ceil(vw / cel) + 2, filas = Math.ceil((vb - vt) / cel) + 2, P = [];
+      for (let j = 0; j <= filas; j++) { P.push([]); for (let i = 0; i <= cols; i++) P[j].push([vx - r - cel + i * cel + jit(rng, cel * 0.5), vt - cel + j * cel + jit(rng, cel * 0.5)]); }
+      for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) {
+        const q = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]];
+        const col = VIDRIOS[Math.floor(rng() * VIDRIOS.length)], cy = (q[0][1] + q[2][1]) / 2;
+        c.fillStyle = rgba(mezcla(col, C.fondo, 0.35 + (cy - vt) / (vb - vt) * 0.35), 0.9);
+        camino(c, q); c.fill();
+      }
+      c.strokeStyle = C.plomo; c.lineWidth = Math.max(2, W * 0.006); c.lineJoin = 'round';
+      for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) { camino(c, [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]]); c.stroke(); }
+      // Rosetón arriba.
+      const rx = vx, ry = vt + r * 0.62, rr = r * 0.42;
+      for (let k = 0; k < 8; k++) {
+        const a0 = k / 8 * TAU, a1 = (k + 1) / 8 * TAU;
+        c.fillStyle = rgba(VIDRIOS[k % 5], 0.75);
+        c.beginPath(); c.moveTo(rx, ry); c.arc(rx, ry, rr, a0, a1); c.closePath(); c.fill();
+        c.stroke();
+      }
+      c.fillStyle = rgba(C.ambar, 0.9); c.beginPath(); c.arc(rx, ry, rr * 0.3, 0, TAU); c.fill(); c.stroke();
+      c.lineWidth = Math.max(3, W * 0.012); c.beginPath(); c.arc(rx, ry, rr, 0, TAU); c.stroke();
+      // Oscurece el ventanal hacia abajo para que se lea el ramo.
+      const v = c.createLinearGradient(0, vt, 0, vb);
+      v.addColorStop(0, 'rgba(21,18,31,0.25)'); v.addColorStop(0.45, 'rgba(21,18,31,0.55)'); v.addColorStop(1, 'rgba(21,18,31,0.88)');
+      c.fillStyle = v; c.fillRect(0, 0, W, H);
+      c.restore();
+      // Marco de piedra.
+      c.strokeStyle = '#2e2838'; c.lineWidth = Math.max(6, W * 0.025); arco(); c.stroke();
+      c.strokeStyle = 'rgba(255,240,210,0.08)'; c.lineWidth = Math.max(1, W * 0.004); arco(); c.stroke();
+      // Viñeta.
+      const g = c.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.2, W / 2, H * 0.55, Math.max(W, H) * 0.75);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(5,3,10,0.6)');
       c.fillStyle = g; c.fillRect(0, 0, W, H);
-      const m = Math.min(W, H);
-      // Sol de invierno de papel, pálido.
-      sombra(c, m * 0.3);
-      c.fillStyle = mezcla(C.miel, C.fondoC, 0.55); c.beginPath(); c.arc(W * 0.18, H * 0.27, m * 0.09, 0, TAU); c.fill();
-      sinSombra(c);
-      c.fillStyle = mezcla(C.miel, C.fondoC, 0.3); c.beginPath(); c.arc(W * 0.18, H * 0.27, m * 0.055, 0, TAU); c.fill();
-      // Copos recortados.
-      for (let i = 0; i < 18; i++) {
-        const x = rng() * W, y = H * (0.2 + rng() * 0.5), r = m * (0.012 + rng() * 0.02);
-        if (Math.hypot(x - W * 0.5, y - H * 0.5) < m * 0.33) continue;
-        c.save(); c.translate(x, y); c.rotate(jit(rng, 0.5));
-        sombra(c, r * 3);
-        c.strokeStyle = rng() < 0.7 ? C.nieve : mezcla(C.rosa, C.nieve, 0.4);
-        copo(c, r);
-        c.restore();
+    },
+
+    // Rayos de luz de colores que entran por el ventanal y se mueven despacio.
+    fondoAnimado(ctx, t) {
+      const W = M.W, H = M.H;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const rayos = [[0.32, C.ambar, 0.0], [0.55, C.rubi, 1.7], [0.72, C.zafiro, 3.1]];
+      for (const [x0, col, fase] of rayos) {
+        const x = W * (x0 + 0.05 * Math.sin(t * 0.25 + fase)), w = W * 0.1, a = 0.06 + 0.035 * Math.sin(t * 0.6 + fase);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, rgba(col, a)); g.addColorStop(0.7, rgba(col, a * 0.4)); g.addColorStop(1, rgba(col, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(x - w * 0.3, 0); ctx.lineTo(x + w * 0.3, 0); ctx.lineTo(x + w * 1.6 + W * 0.12, H); ctx.lineTo(x - w * 0.2 + W * 0.12, H); ctx.closePath(); ctx.fill();
       }
-      // Colinas nevadas con abetos, capa sobre capa.
-      const capas = [[0.76, mezcla(C.fondo2, C.nieve, 0.35), mezcla(C.abeto, C.fondo, 0.55)], [0.85, mezcla(C.nieve, C.fondo, 0.25), mezcla(C.abeto, C.fondo, 0.25)], [0.93, C.nieve, C.abeto]];
-      capas.forEach(([base, col, arb], k) => {
-        const n = 5 + k * 2, paso = W / n;
-        for (let i = 0; i < n; i++) if (rng() < 0.55) abeto(c, (i + 0.2 + rng() * 0.6) * paso, H * base + H * 0.01, m * (0.09 + k * 0.025) * (0.8 + rng() * 0.4), arb);
-        sombra(c, m * 0.25);
-        c.fillStyle = col; c.beginPath(); c.moveTo(0, H);
-        c.lineTo(0, H * base);
-        for (let i = 0; i < n; i++) {
-          const x0 = i * paso;
-          c.quadraticCurveTo(x0 + paso * 0.5, H * base - paso * 0.18 + Math.sin(i * 2.1 + k) * H * 0.008, x0 + paso, H * base + Math.sin((i + 1) * 1.3 + k) * H * 0.01);
-        }
-        c.lineTo(W, H); c.closePath(); c.fill();
-      });
-      sinSombra(c);
-      // Grano de papel.
-      for (let i = 0, n = W * H / 650; i < n; i++) {
-        c.fillStyle = rng() < 0.5 ? `rgba(255,255,255,${0.05 + rng() * 0.05})` : `rgba(30,51,70,${0.03 + rng() * 0.03})`;
-        c.fillRect(rng() * W, rng() * H, M.DPR * (rng() < 0.1 ? 2 : 1), M.DPR);
-      }
+      ctx.restore();
     },
 
     flor(c, R, tipo, rng) {
-      flores[tipo](c, R, BASE[tipo], rng);
-      sinSombra(c);
+      const col = BASE[tipo], a0 = rng() * TAU;
+      c.shadowColor = rgba(col, 0.55); c.shadowBlur = R * 0.35;
+      for (let i = 0; i < 6; i++) petalo(c, a0 + i / 6 * TAU, R * 0.18, R * 1.0, R * 0.36, mezcla(col, '#000000', 0.1), R);
+      c.shadowColor = 'transparent'; c.shadowBlur = 0;
+      for (let i = 0; i < 5; i++) petalo(c, a0 + 0.6 + i / 5 * TAU, R * 0.14, R * 0.66, R * 0.26, mezcla(col, '#ffffff', 0.15), R);
+      const centro = [];
+      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; centro.push([Math.cos(a) * R * 0.2, Math.sin(a) * R * 0.2]); }
+      cristal(c, centro, CENTRO[tipo], R * 0.4, -R * 0.05, -R * 0.05);
+      c.fillStyle = 'rgba(255,255,255,0.75)'; c.beginPath(); c.arc(-R * 0.07, -R * 0.07, R * 0.045, 0, TAU); c.fill();
     },
     reverso(c, R, tipo, rng) {
-      const col = mezcla(BASE[tipo], C.noche, 0.2), a0 = rng() * TAU;
-      sombra(c, R);
-      c.fillStyle = col; c.beginPath(); c.arc(0, 0, R * 0.86, 0, TAU); c.fill();
-      canto(c, R, 0.16);
-      sombra(c, R * 0.6);
-      c.fillStyle = C.abeto;
-      c.save(); c.rotate(a0); estrella(c, R * 0.56, 6, 0.4); c.fill(); c.restore();
-      canto(c, R, 0.2);
-      c.fillStyle = mezcla(C.abeto, '#000000', 0.2); c.beginPath(); c.arc(0, 0, R * 0.1, 0, TAU); c.fill();
-      sinSombra(c);
+      const col = mezcla(BASE[tipo], '#000000', 0.3), a0 = rng() * TAU;
+      for (let i = 0; i < 6; i++) petalo(c, a0 + i / 6 * TAU, R * 0.1, R * 0.95, R * 0.34, col, R);
+      for (let i = 0; i < 5; i++) petalo(c, a0 + 0.3 + i / 5 * TAU, R * 0.05, R * 0.55, R * 0.14, C.esmeralda, R);
     },
     rama(c, L, rng, brotes) {
-      sombra(c, L * 0.4);
-      c.strokeStyle = mezcla(C.abeto, '#000000', 0.1); c.lineWidth = L * 0.024; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5, -L * 0.06, L, 0); c.stroke();
+      c.strokeStyle = C.plomo; c.lineWidth = L * 0.035; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5, -L * 0.05, L, 0); c.stroke();
+      c.strokeStyle = C.esmeralda; c.lineWidth = L * 0.014; c.stroke();
       let lado = 1;
-      for (let x = L * 0.15; x < L * 0.95; x += L * 0.14) {
-        hoja(c, x, -L * 0.03 * Math.sin(Math.PI * x / L), lado * (0.65 + jit(rng, 0.25)), L * (0.3 - 0.11 * x / L), L * 0.3);
+      for (let x = L * 0.16; x < L * 0.95; x += L * 0.15) {
+        hoja(c, x, -L * 0.025 * Math.sin(Math.PI * x / L), lado * (0.75 + jit(rng, 0.2)), L * (0.26 - 0.09 * x / L), lado > 0 ? C.esmeralda : mezcla(C.esmeralda, '#3a8fb0', 0.35), L * 0.3);
         lado = -lado;
       }
-      if (brotes) for (let b = 0; b < 5; b++) {
-        // Bayas rojas de papel.
-        sombra(c, L * 0.3);
-        c.fillStyle = b % 2 ? C.rojo : mezcla(C.rojo, C.rosa, 0.35);
-        c.beginPath(); c.arc(L * (0.78 + b * 0.05), jit(rng, L * 0.16), L * (0.034 + rng() * 0.014), 0, TAU); c.fill();
-        canto(c, L * 0.3, 0.35);
+      if (brotes) for (let b = 0; b < 4; b++) {
+        const x = L * (0.8 + b * 0.06), y = jit(rng, L * 0.14), pts = [];
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; pts.push([x + Math.cos(a) * L * 0.04, y + Math.sin(a) * L * 0.04]); }
+        cristal(c, pts, b % 2 ? C.violeta : C.ambar, L * 0.1, x, y);
       }
-      sinSombra(c);
     },
     lazo(c, R) {
-      sombra(c, R);
       for (const s of [-1, 1]) {
         c.save(); c.scale(s, 1);
-        c.fillStyle = mezcla(C.rojo, C.noche, 0.2);
-        c.beginPath(); c.moveTo(R * 0.06, R * 0.08); c.lineTo(R * 0.44, R * 1.0); c.lineTo(R * 0.3, R * 0.86); c.lineTo(R * 0.19, R * 1.02); c.lineTo(-R * 0.02, R * 0.12); c.closePath(); c.fill();
-        c.fillStyle = C.rojo;
-        c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(R * 0.5, -R * 0.62, R * 1.06, -R * 0.3, R * 0.96, R * 0.05); c.bezierCurveTo(R * 0.86, R * 0.42, R * 0.35, R * 0.26, 0, 0); c.fill();
-        canto(c, R, 0.3);
-        // Lunares blancos en el lazo, estilo nórdico.
-        c.fillStyle = rgba(C.nieve, 0.85);
-        for (const [px, py] of [[0.55, -0.12], [0.78, 0.02], [0.4, 0.08]]) { c.beginPath(); c.arc(R * px, R * py, R * 0.04, 0, TAU); c.fill(); }
-        sombra(c, R);
+        cristal(c, [[R * 0.06, R * 0.08], [R * 0.42, R * 0.98], [R * 0.28, R * 0.86], [R * 0.18, R * 1.0], [-R * 0.02, R * 0.12]], mezcla(C.ambar, '#000000', 0.15), R);
+        const ala = [];
+        for (let i = 0; i <= 12; i++) { const u = i / 12, a = -Math.PI * 0.55 + u * Math.PI * 1.1; ala.push([R * 0.55 + Math.cos(a) * R * 0.42, Math.sin(a) * R * 0.38]); }
+        cristal(c, [[0, 0]].concat(ala), C.ambar, R, R * 0.5, 0);
         c.restore();
       }
-      c.fillStyle = mezcla(C.rojo, C.noche, 0.12); c.beginPath(); c.ellipse(0, 0, R * 0.17, R * 0.15, 0, 0, TAU); c.fill();
-      canto(c, R, 0.35);
+      const nudo = [];
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; nudo.push([Math.cos(a) * R * 0.17, Math.sin(a) * R * 0.17]); }
+      cristal(c, nudo, C.rubi, R * 0.4);
     },
     tallo(ctx, pts) {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(30,51,70,0.28)'; ctx.lineWidth = 3.4 * M.DPR;
-      ctx.beginPath(); ctx.moveTo(pts[0].x + 2 * M.DPR, pts[0].y + 3 * M.DPR); for (const p of pts) ctx.lineTo(p.x + 2 * M.DPR, p.y + 3 * M.DPR); ctx.stroke();
-      ctx.strokeStyle = mezcla(C.abeto, '#ffffff', 0.1); ctx.lineWidth = 3.2 * M.DPR;
+      ctx.strokeStyle = C.plomo; ctx.lineWidth = 4.6 * M.DPR;
       ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const p of pts) ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.strokeStyle = C.esmeralda; ctx.lineWidth = 2 * M.DPR; ctx.stroke();
     },
     conoInterior(ctx, hull) {
-      ctx.fillStyle = mezcla(C.noche, C.fondo, 0.35); camino(ctx, hull.map((p) => [p.x, p.y])); ctx.fill();
+      ctx.fillStyle = mezcla(C.violeta, C.fondo, 0.5); camino(ctx, hull.map((p) => [p.x, p.y])); ctx.fill();
     },
+    // Envoltorio como un panel de vidriera de rombos.
     conoFrente(ctx, arc, barc, cono) {
       const forma = arc.map((p) => [p.x, p.y]).concat(barc.slice().reverse().map((p) => [p.x, p.y]));
-      ctx.save(); sombra(ctx, 40 * M.DPR);
-      ctx.fillStyle = C.noche; camino(ctx, forma); ctx.fill();
-      ctx.restore();
+      const xs = forma.map((p) => p[0]), ys = forma.map((p) => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       ctx.save(); camino(ctx, forma); ctx.clip();
-      const N = cono.N, paso = Math.max(1, Math.round(N / 20));
-      // Estampado de copos y puntitos blancos en el papel, en perspectiva.
-      for (let i = 0, fila = 0; i < N; i += paso, fila++) {
-        const a = cono.top[i], b = cono.top[(i + paso) % N], a2 = cono.bot[i];
-        if (a.z < 0) continue;
-        const r = Math.hypot(b.x - a.x, b.y - a.y) * 0.2;
-        if (r < 0.8 * M.DPR) continue;
-        for (const f of fila % 2 ? [0.16, 0.48, 0.8] : [0.32, 0.64]) {
-          const px = a.x + (a2.x - a.x) * f, py = a.y + (a2.y - a.y) * f, rr = r * (1 - f * 0.45);
-          ctx.save(); ctx.translate(px, py);
-          if ((fila + Math.round(f * 10)) % 3 === 0) { ctx.strokeStyle = rgba(C.nieve, 0.75); copo(ctx, rr); }
-          else { ctx.fillStyle = rgba(C.rosa, 0.7); ctx.beginPath(); ctx.arc(0, 0, rr * 0.28, 0, TAU); ctx.fill(); }
-          ctx.restore();
-        }
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, mezcla(C.crema, C.ambar, 0.2)); g.addColorStop(0.5, '#e9d9f2'); g.addColorStop(1, mezcla(C.zafiro, C.crema, 0.55));
+      ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      const paso = (x1 - x0) / 7;
+      ctx.strokeStyle = C.plomo; ctx.lineWidth = 2.2 * M.DPR;
+      for (let x = x0 - (y1 - y0); x < x1 + (y1 - y0); x += paso) {
+        ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x + (y1 - y0) * 0.8, y1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x + (y1 - y0) * 0.8, y0); ctx.stroke();
       }
-      const xs = arc.map((p) => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
-      const g = ctx.createLinearGradient(x0, 0, x1, 0);
-      g.addColorStop(0, 'rgba(255,255,255,0.14)'); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,20,30,0.25)');
-      ctx.fillStyle = g; ctx.fillRect(x0, 0, x1 - x0, M.H);
+      const brillo = ctx.createLinearGradient(x0, 0, x1, 0);
+      brillo.addColorStop(0, 'rgba(255,255,255,0.28)'); brillo.addColorStop(0.45, 'rgba(255,255,255,0)'); brillo.addColorStop(1, 'rgba(20,10,40,0.3)');
+      ctx.fillStyle = brillo; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       ctx.restore();
-      // Borde festoneado blanco, como un papel de blonda.
-      ctx.save();
-      ctx.fillStyle = C.nieve;
-      for (let i = 0; i < arc.length - 1; i += 2) {
-        const p = arc[i], q = arc[Math.min(arc.length - 1, i + 2)];
-        const r = Math.hypot(q.x - p.x, q.y - p.y) * 0.55;
-        if (r < 0.8 * M.DPR) continue;
-        ctx.beginPath(); ctx.arc((p.x + q.x) / 2, (p.y + q.y) / 2, r, 0, TAU); ctx.fill();
-      }
-      ctx.restore();
+      ctx.strokeStyle = C.plomo; ctx.lineWidth = 4 * M.DPR; ctx.lineJoin = 'round'; camino(ctx, forma); ctx.stroke();
+      ctx.strokeStyle = rgba(C.ambar, 0.5); ctx.lineWidth = 1.2 * M.DPR; camino(ctx, forma); ctx.stroke();
     },
     cinta(ctx, tramos, bw) {
       ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
       for (const tr of tramos) {
-        ctx.save(); sombra(ctx, bw);
-        ctx.strokeStyle = C.rojo; ctx.lineWidth = bw * tr[0].k;
-        camino(ctx, tr.map((p) => [p.x, p.y]), false); ctx.stroke();
-        ctx.restore();
-        ctx.strokeStyle = rgba(C.nieve, 0.55); ctx.lineWidth = Math.max(1, bw * tr[0].k * 0.1);
-        ctx.setLineDash([bw * 0.35, bw * 0.3]);
-        camino(ctx, tr.map((p) => [p.x, p.y]), false); ctx.stroke();
-        ctx.setLineDash([]);
+        const p = tr.map((q) => [q.x, q.y]);
+        ctx.strokeStyle = C.plomo; ctx.lineWidth = bw * tr[0].k * 1.35; camino(ctx, p, false); ctx.stroke();
+        ctx.strokeStyle = C.ambar; ctx.lineWidth = bw * tr[0].k; camino(ctx, p, false); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,244,214,0.55)'; ctx.lineWidth = bw * tr[0].k * 0.25; camino(ctx, p, false); ctx.stroke();
       }
     },
     cohete(ctx, pos, estela, t, fi) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
       estela.forEach((q, k) => {
-        ctx.save(); ctx.translate(q.x + Math.sin(t * 18 + k) * 3 * M.DPR, q.y + k * 2 * M.DPR);
-        ctx.fillStyle = CONFETI[(fi + k) % CONFETI.length]; ctx.globalAlpha = 0.9 - k * 0.1;
-        ctx.beginPath(); ctx.arc(0, 0, (2.6 - k * 0.15) * M.DPR, 0, TAU); ctx.fill();
-        ctx.restore();
+        ctx.globalAlpha = 0.7 - k * 0.09; ctx.fillStyle = VIDRIOS[(fi + k) % VIDRIOS.length];
+        ctx.beginPath(); ctx.arc(q.x, q.y, (3.2 - k * 0.3) * M.DPR, 0, TAU); ctx.fill();
       });
-      ctx.save(); ctx.translate(pos.x, pos.y); ctx.rotate(t * 4);
-      sombra(ctx, 30 * M.DPR);
-      ctx.strokeStyle = C.nieve; copo(ctx, 7 * M.DPR);
-      ctx.strokeStyle = C.rojo; ctx.lineWidth = 1.2 * M.DPR; ctx.beginPath(); ctx.arc(0, 0, 1.6 * M.DPR, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+      const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 9 * M.DPR);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, rgba(C.ambar, 0.8)); g.addColorStop(1, rgba(C.ambar, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pos.x, pos.y, 9 * M.DPR, 0, TAU); ctx.fill();
       ctx.restore();
     },
+    // Esquirlas de cristal de colores que salen volando y destellan.
     estallido(ctx, x, y, R, tau, chispas) {
       for (const [a, d, life, h, h2] of chispas) {
-        const L = life * 1.8; if (tau > L) continue;
+        const L = life * 1.7; if (tau > L) continue;
         const age = tau / L, e = 1 - Math.exp(-4.5 * tau);
-        const px = x + Math.cos(a) * R * d * 1.4 * e + Math.sin(tau * 5 + h * 9) * R * 0.1 * tau;
-        const py = y + Math.sin(a) * R * d * 1.4 * e + R * 0.3 * tau * tau;
-        ctx.save(); ctx.translate(px, py); ctx.rotate(tau * (3 + h2 * 6) + h * 6); ctx.scale(1, Math.cos(tau * 7 + h2 * 6));
+        const px = x + Math.cos(a) * R * d * 1.4 * e, py = y + Math.sin(a) * R * d * 1.4 * e + R * 0.3 * tau * tau;
+        const s = (4 + h2 * 6) * M.DPR, col = VIDRIOS[Math.floor(h * VIDRIOS.length)];
+        ctx.save(); ctx.translate(px, py); ctx.rotate(tau * (3 + h2 * 6) + h * 6);
         ctx.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3;
-        const s = (3 + h2 * 3.5) * M.DPR;
-        if (h2 < 0.3) { ctx.strokeStyle = C.nieve; sombra(ctx, s * 3); copo(ctx, s * 1.2); }
-        else {
-          ctx.fillStyle = CONFETI[Math.floor(h * CONFETI.length)];
-          if (h2 < 0.65) { ctx.beginPath(); ctx.arc(0, 0, s * 0.8, 0, TAU); ctx.fill(); }
-          else { estrella(ctx, s * 1.1, 6, 0.5); ctx.fill(); }
-        }
+        ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.8, s * 0.5); ctx.lineTo(-s * 0.6, s * 0.7); ctx.closePath();
+        ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = C.plomo; ctx.lineWidth = 1.2 * M.DPR; ctx.stroke();
+        if (Math.sin(tau * 14 + h * 20) > 0.6) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(-1 * M.DPR, -s * 0.5, 2 * M.DPR, 2 * M.DPR); }
         ctx.restore();
       }
     },
+    // Destellos de luz que aparecen alrededor del ramo.
     ambiente(ctx, x, y, R, tau, k) {
-      const e = 1 - Math.exp(-3 * tau);
-      for (let j = 0; j < 14; j++) {
-        const a = j / 14 * TAU + k;
-        ctx.save(); ctx.translate(x + Math.cos(a) * R * 1.3 * e, y + Math.sin(a) * R * 1.3 * e + R * 0.5 * tau * tau); ctx.rotate(tau * 4 + j);
-        ctx.globalAlpha = 0.85 * Math.max(0, 1 - tau / 1.8);
-        if (j % 3 === 0) { ctx.strokeStyle = C.nieve; copo(ctx, 3.6 * M.DPR); }
-        else { ctx.fillStyle = CONFETI[(j + k) % CONFETI.length]; ctx.beginPath(); ctx.arc(0, 0, 2.4 * M.DPR, 0, TAU); ctx.fill(); }
-        ctx.restore();
+      const a = Math.sin(Math.PI * Math.min(1, tau / 1.8));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 3; j++) {
+        const px = x + Math.cos(k + j * 2.1) * R * 1.4, py = y + Math.sin(k + j * 2.1) * R * 1.1, s = R * (0.35 + 0.15 * j) * a;
+        ctx.globalAlpha = 0.8 * a; ctx.fillStyle = j === 1 ? C.ambar : C.luz;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const ang = i / 8 * TAU + tau, r = i % 2 ? s * 0.18 : s; ctx.lineTo(px + Math.cos(ang) * r, py + Math.sin(ang) * r); }
+        ctx.closePath(); ctx.fill();
       }
+      ctx.restore();
     },
   };
 })();
@@ -734,7 +631,7 @@ setTimeout(() => cab.classList.add('on'), 250);
 
 </script>
 <!-- Galería «Ramos» -->
-<script>window.GALERIA_TEMA = { modo: 'papel', fondo: '#eef3f4', fondo2: '#d7e3e8', texto: '#1e3346', acento: '#c8323f', suave: '#2f5d50', borde: '#9fb6c2', celda: '#e4ecef', fTitulo: '"Nunito",system-ui,sans-serif', fTexto: '"Nunito",system-ui,sans-serif', tamTitulo: '40px', tamTexto: '17px' };</script>
+<script>window.GALERIA_TEMA = { modo: 'noche', fondo: '#15121f', fondo2: '#2a2238', texto: '#f6e9c8', acento: '#f0a422', suave: '#e9a6b4', borde: 'rgba(240,164,34,.38)', celda: 'rgba(255,255,255,.06)', fTitulo: '"Cinzel",Georgia,serif', fTexto: '"Cormorant Garamond",Georgia,serif', tamTitulo: '34px', tamTexto: '19px' };</script>
 <script src="../dias.js"></script>
 <script src="../galeria.js"></script>
 </body>
