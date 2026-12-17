@@ -388,6 +388,7 @@ const DIAS = {
   15: { juego: 'reno', vale: 'un masaje de 15 minutos, cuando tú quieras.' },
   16: { juego: 'galletas', vale: 'un desayuno juntos en una cafetería.' },
   17: { juego: 'copos', vale: 'una noche de pelis con mantita y palomitas; tú eliges la peli.' },
+  18: { juego: 'cuenta', vale: 'una cena especial que te cocino yo, con tu plato favorito.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1845,9 +1846,9 @@ function cuenta(n) {
       if (estado === 'mira' && now < visibleHasta || estado === 'fin') {
         for (const r of regalos) dibujarRegalo(x, r.x * W, r.y * H, r.s * W, r.col);
       } else if (estado === 'cuenta') {
-        x.fillStyle = '#fff5dc'; x.font = `italic 600 ${Math.round(W * 0.07)}px Georgia, serif`; x.textAlign = 'center'; x.fillText('¡Atenta!', W / 2, H * 0.74);
+        x.fillStyle = '#7a1f2e'; x.font = `italic 700 ${Math.round(W * 0.075)}px Georgia, serif`; x.textAlign = 'center'; x.fillText('¡Atenta!', W / 2, H * 0.8);
       } else if (estado === 'pregunta') {
-        x.fillStyle = '#fff5dc'; x.font = `italic 600 ${Math.round(W * 0.06)}px Georgia, serif`; x.textAlign = 'center'; x.fillText('¿Cuántos regalos había?', W / 2, H * 0.72);
+        x.fillStyle = '#7a1f2e'; x.font = `italic 700 ${Math.round(W * 0.062)}px Georgia, serif`; x.textAlign = 'center'; x.fillText('¿Cuántos regalos había?', W / 2, H * 0.76);
       }
     }
     raf = requestAnimationFrame(cuadro);

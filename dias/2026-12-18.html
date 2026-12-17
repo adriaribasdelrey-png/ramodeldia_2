@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ramo del día</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f5efe4">
+<meta name="theme-color" content="#2a1610">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,800;1,9..144,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,500&display=swap">
 <style>
-  /* Estilo 3 · Tipográfico (4.ª vuelta): flores de letras en terracota, rosa palo y ocre con hojas eucalipto y tinta azul petróleo sobre papel arena */
-  :root{ --fondo:#f5efe4;--marca:#d9643a;--fecha:#1f4f5c;--saludo:#4f7f6c;--f-marca:"Fraunces",Georgia,serif;--f-fecha:"Fraunces",Georgia,serif;--f-saludo:"Fraunces",Georgia,serif;--p-marca:800;--p-fecha:800;--p-saludo:italic 400;color-scheme:light }
+  /* Estilo especial · Bola de nieve: rosas rojas, flores de Pascua y anémonas blancas con abeto, dentro de una bola de cristal con nieve en un salón con chimenea */
+  :root{ --fondo:#2a1610;--marca:#e7b84a;--fecha:#f8f3ea;--saludo:#f2b8a8;--f-marca:"Playfair Display",Georgia,serif;--f-fecha:"Playfair Display",Georgia,serif;--f-saludo:"Playfair Display",Georgia,serif;--p-marca:700;--p-fecha:700;--p-saludo:italic 500;color-scheme:dark }
   [hidden]{display:none!important}
   html,body{margin:0;height:100%;background:var(--fondo);color:var(--fecha);overflow:hidden;overscroll-behavior:none;
     -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -39,11 +39,11 @@
 </script>
 </head>
 <body>
-<canvas id="lienzo" aria-label="Animación: un ramo de flores hechas de letras impresas en terracota, rosa palo y ocre, que nace de letras que salen volando y gira"></canvas>
+<canvas id="lienzo" aria-label="Animación: un ramo de rosas rojas, flores de Pascua y anémonas blancas dentro de una bola de cristal con nieve que se agita y cae, en un salón con chimenea encendida"></canvas>
 <header class="cabecera" id="cab">
   <span class="marca">Ramo del día</span>
   <span class="fecha">Viernes, 18 de diciembre</span>
-  <span class="saludo">Buenos días. Cada pétalo es una letra, y juntas te desean un viernes dorado.</span>
+  <span class="saludo">Buenos días. Agita el mundo un poquito: hoy nieva solo para ti.</span>
 </header>
 <main class="solo" id="solo" hidden>
   <h1>Ramo del día</h1>
@@ -93,248 +93,270 @@ window.M = { DPR: 1, S: 1, W: 0, H: 0 };
 
 </script>
 <script>
-// Estilo 3 · Tipográfico (4.ª vuelta): flores hechas de letras, como una imprenta de tipos móviles.
-// Tinta azul petróleo, terracota, rosa palo, ocre y eucalipto sobre papel arena, con un leve fuera de registro.
+// Estilo especial · Bola de nieve: un ramo de rosas rojas, flores de Pascua y anémonas blancas con ramas de abeto,
+// dentro de una bola de cristal con nieve (se agita al empezar y luego cae despacio), sobre una base de madera,
+// en un salón con chimenea encendida, guirnalda de luces y ventana nevada.
 window.ESTILO = (() => {
   const { TAU, jit, camino, rgba, mezcla } = window.U;
   const M = window.M;
   const C = {
-    papel: '#f5efe4', ciruela: '#1f4f5c', mandarina: '#d9643a', salmon: '#f2b5a7', oliva: '#6f9a7f', crema: '#fffaf2', manteq: '#e3a93b',
+    rojo: '#c21f32', rojoO: '#7e0f1f', rojoL: '#e8505e', pascua: '#d22a2a', pascuaO: '#8e1414', blanco: '#f8f3ea', blancoO: '#d8cfc0',
+    centro: '#1f1a2a', oro: '#e7b84a', oroO: '#a77a22', abeto: '#2f5e3e', abetoO: '#1d3e28', abetoL: '#4f8a5a', baya: '#d0283a',
+    papel: '#efe2c8', papelO: '#c9b48c', madera: '#6b3e22', maderaO: '#43240f', maderaL: '#8f5a34',
   };
-  const FAM = '"Fraunces",Georgia,"Times New Roman",serif';
-  const LETRAS = 'BUENOSDIASviernesoro&*';
-  const TINTAS = [C.mandarina, C.ciruela, C.salmon, C.manteq];
-  const fuente = (px, peso = 800, cursiva = false) => `${cursiva ? 'italic ' : ''}${peso} ${Math.max(1, px).toFixed(1)}px ${FAM}`;
+  const hash = (k) => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  function elipse(c, x, y, rx, ry, a, col) { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, Math.max(0.001, rx), Math.max(0.001, ry), a, 0, TAU); c.fill(); }
+  // Geometría de la bola (la misma cuenta que usa el motor para colocar el ramo).
+  const bola = () => { const S = M.S, cy = M.H * 0.56 - 0.085 * S; return { x: M.W / 2, y: cy - 0.03 * S, r: Math.min(S * 0.98, M.W * 0.49), ry: S * 0.98 }; };
 
-  // Carga la fuente y, cuando llega, vuelve a dibujar los sprites (el motor rehace todo al redimensionar).
-  if (document.fonts && document.fonts.load) {
-    Promise.all([fuente(60), fuente(60, 400, true), fuente(60, 400)].map((f) => document.fonts.load(f, 'Oo&*vVrosa')))
-      .then(() => window.dispatchEvent(new Event('resize'))).catch(() => {});
+  function petaloGrad(c, x, y, rx, ry, a, col, luz) {
+    c.save(); c.translate(x, y); c.rotate(a);
+    const g = c.createLinearGradient(-rx, 0, rx, 0); g.addColorStop(0, mezcla(col, '#000000', 0.35)); g.addColorStop(0.6, col); g.addColorStop(1, luz);
+    c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, Math.max(0.001, rx), Math.max(0.001, ry), 0, 0, TAU); c.fill(); c.restore();
+  }
+  function hojas(c, R, rng, n) {
+    for (let i = 0; i < n; i++) {
+      const a = rng() * TAU, ln = R * (0.9 + rng() * 0.4);
+      c.save(); c.rotate(a);
+      const g = c.createLinearGradient(0, 0, ln, 0); g.addColorStop(0, C.abetoO); g.addColorStop(1, C.abetoL);
+      c.fillStyle = g; c.beginPath(); c.moveTo(R * 0.2, 0); c.quadraticCurveTo(ln * 0.6, -ln * 0.22, ln, 0); c.quadraticCurveTo(ln * 0.6, ln * 0.22, R * 0.2, 0); c.fill();
+      c.strokeStyle = rgba('#0e2416', 0.6); c.lineWidth = Math.max(1, R * 0.02); c.beginPath(); c.moveTo(R * 0.2, 0); c.lineTo(ln * 0.95, 0); c.stroke();
+      c.restore();
+    }
+  }
+  function rosa(c, R, rng) {
+    hojas(c, R, rng, 4);
+    const a0 = rng() * TAU;
+    for (let i = 0; i < 7; i++) { const a = a0 + i / 7 * TAU; petaloGrad(c, Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, R * 0.48, R * 0.36, a, C.rojo, C.rojoL); }
+    for (let i = 0; i < 5; i++) { const a = a0 + 0.4 + i / 5 * TAU; petaloGrad(c, Math.cos(a) * R * 0.3, Math.sin(a) * R * 0.3, R * 0.36, R * 0.28, a, mezcla(C.rojo, C.rojoO, 0.3), C.rojo); }
+    // Espiral del capullo central.
+    c.lineCap = 'round';
+    for (let k = 0; k < 4; k++) {
+      c.strokeStyle = k % 2 ? C.rojoO : mezcla(C.rojoO, '#000000', 0.25); c.lineWidth = Math.max(1, R * 0.06);
+      c.beginPath(); c.arc(R * 0.02 * k, -R * 0.02 * k, R * (0.3 - k * 0.065), a0 + k * 1.7, a0 + k * 1.7 + 4.2); c.stroke();
+    }
+    elipse(c, -R * 0.2, -R * 0.25, R * 0.12, R * 0.05, -0.6, rgba('#ffffff', 0.22));
+  }
+  function pascua(c, R, rng) {
+    hojas(c, R, rng, 3);
+    const a0 = rng() * TAU;
+    const bractea = (a, ln, w, col) => {
+      c.save(); c.rotate(a);
+      const g = c.createLinearGradient(0, 0, ln, 0); g.addColorStop(0, mezcla(col, '#000000', 0.3)); g.addColorStop(1, col);
+      c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(ln * 0.45, -w, ln, 0); c.quadraticCurveTo(ln * 0.45, w, 0, 0); c.fill();
+      c.strokeStyle = rgba('#3a0606', 0.5); c.lineWidth = Math.max(1, R * 0.015); c.beginPath(); c.moveTo(0, 0); c.lineTo(ln * 0.9, 0); c.stroke();
+      c.restore();
+    };
+    for (let i = 0; i < 6; i++) bractea(a0 + i / 6 * TAU, R * 1.0, R * 0.28, C.pascuaO);
+    for (let i = 0; i < 6; i++) bractea(a0 + (i + 0.5) / 6 * TAU, R * 0.78, R * 0.24, C.pascua);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; elipse(c, Math.cos(a) * R * 0.09, Math.sin(a) * R * 0.09, R * 0.05, R * 0.05, 0, i % 2 ? C.oro : '#7aa04a'); }
+  }
+  function anemona(c, R, rng) {
+    hojas(c, R, rng, 3);
+    const a0 = rng() * TAU;
+    for (let i = 0; i < 6; i++) { const a = a0 + i / 6 * TAU; petaloGrad(c, Math.cos(a) * R * 0.48, Math.sin(a) * R * 0.48, R * 0.5, R * 0.38, a, C.blancoO, C.blanco); }
+    c.strokeStyle = rgba('#a89a8a', 0.35); c.lineWidth = Math.max(1, R * 0.012);
+    for (let i = 0; i < 18; i++) { const a = a0 + i / 18 * TAU; c.beginPath(); c.moveTo(Math.cos(a) * R * 0.25, Math.sin(a) * R * 0.25); c.lineTo(Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8); c.stroke(); }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, d = R * (0.2 + (i % 3) * 0.03); elipse(c, Math.cos(a) * d, Math.sin(a) * d, R * 0.035, R * 0.035, 0, '#2a2438'); }
+    elipse(c, 0, 0, R * 0.17, R * 0.17, 0, C.centro);
+    elipse(c, -R * 0.05, -R * 0.05, R * 0.05, R * 0.05, 0, '#4a4060');
   }
 
-  // Letra centrada ópticamente en (x, y), girada ang.
-  function letra(c, ch, x, y, px, ang, col, peso, cursiva) {
-    c.save(); c.translate(x, y); c.rotate(ang);
-    c.font = fuente(px, peso, cursiva); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-    const m = c.measureText(ch);
-    const dx = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
-    const dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    c.fillStyle = col; c.fillText(ch, dx, dy);
-    c.restore();
-  }
-  // Dos pasadas de tinta con el registro un poco movido.
-  function impresa(c, ch, x, y, px, ang, col, col2, peso, cursiva) {
-    const d = px * 0.035;
-    letra(c, ch, x + d, y + d * 0.6, px, ang, rgba(col2, 0.55), peso, cursiva);
-    letra(c, ch, x, y, px, ang, col, peso, cursiva);
-  }
+  // Copos de nieve dentro de la bola (posiciones fijas que se mueven con el tiempo).
+  const COPOS = Array.from({ length: 170 }, (_, i) => ({ x: hash(i) * 2 - 1, y: hash(i + 400), v: 0.05 + hash(i + 800) * 0.07, r: 0.6 + hash(i + 1200) * 1.6, f: hash(i + 1600) * 6 }));
 
   return {
-    semilla: 20261218, tipos: ['rosa', 'margarita', 'dalia'], nChispas: 30, burst: 1.0,
+    semilla: 20261218, tipos: ['rosa', 'pascua', 'anemona'], nChispas: 30, burst: 1.0,
 
     pintarFondo(c, W, H, rng) {
-      c.fillStyle = C.papel; c.fillRect(0, 0, W, H);
-      const g = c.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.7);
-      g.addColorStop(0, 'rgba(255,250,240,0.7)'); g.addColorStop(1, 'rgba(217,100,58,0.07)');
+      // Pared del salón con papel de rayas cálido.
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1610'); g.addColorStop(1, '#3d2016');
       c.fillStyle = g; c.fillRect(0, 0, W, H);
-      // Texto de fondo, casi invisible, como una página ya impresa.
-      const px = 13 * M.DPR, paso = px * 1.9;
-      c.save(); c.translate(W / 2, H / 2); c.rotate(-0.12);
-      c.font = fuente(px, 400, true); c.fillStyle = rgba(C.ciruela, 0.045);
-      const frase = 'buenos días · viernes · tinta y pétalos · ramo del día · ';
-      for (let y = -H; y < H; y += paso) {
-        const off = (rng() * 400) * M.DPR;
-        c.fillText(frase.repeat(8), -W - off, y);
+      for (let x = 0; x < W; x += W / 14) { c.fillStyle = 'rgba(255,220,170,0.035)'; c.fillRect(x, 0, W / 28, H); }
+      // Ventana con nieve y luna a la izquierda.
+      const vx = W * 0.04, vy = H * 0.16, vw = W * 0.3, vh = H * 0.26;
+      const gv = c.createLinearGradient(0, vy, 0, vy + vh); gv.addColorStop(0, '#0e1a3a'); gv.addColorStop(1, '#2e4a7a');
+      c.fillStyle = gv; c.fillRect(vx, vy, vw, vh);
+      c.fillStyle = '#f4f1e2'; c.beginPath(); c.arc(vx + vw * 0.7, vy + vh * 0.25, vw * 0.09, 0, TAU); c.fill();
+      c.fillStyle = '#e8eefc'; c.beginPath(); c.moveTo(vx, vy + vh); c.quadraticCurveTo(vx + vw * 0.4, vy + vh * 0.72, vx + vw, vy + vh * 0.82); c.lineTo(vx + vw, vy + vh); c.fill();
+      c.fillStyle = '#1d3a2a'; for (let i = 0; i < 4; i++) { const tx = vx + vw * (0.12 + i * 0.22), th = vh * (0.22 + (i % 2) * 0.1); c.beginPath(); c.moveTo(tx, vy + vh * 0.86 - th); c.lineTo(tx + vw * 0.07, vy + vh * 0.86); c.lineTo(tx - vw * 0.07, vy + vh * 0.86); c.fill(); }
+      c.fillStyle = '#fff'; for (let i = 0; i < 30; i++) c.fillRect(vx + rng() * vw, vy + rng() * vh * 0.8, Math.max(1, W * 0.004), Math.max(1, W * 0.004));
+      c.strokeStyle = '#d8c4a0'; c.lineWidth = Math.max(3, W * 0.012); c.strokeRect(vx, vy, vw, vh);
+      c.lineWidth = Math.max(2, W * 0.006); c.beginPath(); c.moveTo(vx + vw / 2, vy); c.lineTo(vx + vw / 2, vy + vh); c.moveTo(vx, vy + vh / 2); c.lineTo(vx + vw, vy + vh / 2); c.stroke();
+      c.fillStyle = '#c9a06a'; c.fillRect(vx - W * 0.02, vy + vh, vw + W * 0.04, H * 0.012);
+      // Chimenea de piedra a la derecha.
+      const cx = W * 0.6, cw = W * 0.42, cyy = H * 0.3, ch = H * 0.42;
+      c.fillStyle = '#8a7a6a'; c.fillRect(cx, cyy, cw, ch);
+      for (let j = 0; j < 9; j++) for (let i = 0; i < 6; i++) { c.fillStyle = (i + j) % 3 ? '#9a8a78' : '#7a6a5a'; c.fillRect(cx + (i + (j % 2) * 0.5) * cw / 6 - cw / 12, cyy + j * ch / 9, cw / 6 - 2, ch / 9 - 2); }
+      c.fillStyle = '#5a3a22'; c.fillRect(cx - W * 0.03, cyy - H * 0.02, cw + W * 0.06, H * 0.025);
+      c.fillStyle = '#140806'; c.beginPath(); c.moveTo(cx + cw * 0.18, cyy + ch); c.lineTo(cx + cw * 0.18, cyy + ch * 0.45); c.quadraticCurveTo(cx + cw * 0.5, cyy + ch * 0.28, cx + cw * 0.82, cyy + ch * 0.45); c.lineTo(cx + cw * 0.82, cyy + ch); c.fill();
+      // Leños.
+      c.fillStyle = '#4a2a16'; c.fillRect(cx + cw * 0.28, cyy + ch * 0.9, cw * 0.44, ch * 0.05); c.fillStyle = '#5e3a20'; c.fillRect(cx + cw * 0.32, cyy + ch * 0.86, cw * 0.36, ch * 0.05);
+      // Calcetines colgados de la repisa.
+      for (let i = 0; i < 3; i++) {
+        const sx = cx + cw * (0.2 + i * 0.3), sy = cyy - H * 0.0;
+        c.fillStyle = ['#c21f32', '#2f6b4a', '#e7b84a'][i]; c.fillRect(sx, sy, W * 0.035, H * 0.05); c.beginPath(); c.ellipse(sx + W * 0.03, sy + H * 0.05, W * 0.035, H * 0.014, 0, 0, TAU); c.fill();
+        c.fillStyle = '#f8f3ea'; c.fillRect(sx - W * 0.004, sy, W * 0.043, H * 0.012);
       }
+      // Suelo de madera y alfombra.
+      const sueloY = H * 0.72;
+      c.fillStyle = '#4a2814'; c.fillRect(0, sueloY, W, H - sueloY);
+      for (let j = 0; j < 8; j++) { c.fillStyle = j % 2 ? '#52301a' : '#43240f'; c.fillRect(0, sueloY + j * (H - sueloY) / 8, W, (H - sueloY) / 8 - 1); }
+      c.fillStyle = '#7a1f2e'; c.beginPath(); c.ellipse(W / 2, H * 0.92, W * 0.62, H * 0.08, 0, 0, TAU); c.fill();
+      c.strokeStyle = '#e7b84a'; c.lineWidth = Math.max(2, W * 0.006); c.beginPath(); c.ellipse(W / 2, H * 0.92, W * 0.55, H * 0.065, 0, 0, TAU); c.stroke();
+      // Base de madera de la bola, sobre una mesita.
+      const b = bola(), by = b.y + b.ry * 0.9, bw = b.r * 1.15;
+      c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(b.x, by + b.r * 0.36, bw * 0.75, b.r * 0.07, 0, 0, TAU); c.fill();
+      const gb = c.createLinearGradient(b.x - bw / 2, 0, b.x + bw / 2, 0); gb.addColorStop(0, C.maderaO); gb.addColorStop(0.35, C.maderaL); gb.addColorStop(1, C.maderaO);
+      c.fillStyle = gb; c.beginPath(); c.moveTo(b.x - bw * 0.42, by); c.lineTo(b.x + bw * 0.42, by); c.lineTo(b.x + bw * 0.55, by + b.r * 0.32); c.lineTo(b.x - bw * 0.55, by + b.r * 0.32); c.closePath(); c.fill();
+      c.fillStyle = C.oro; c.fillRect(b.x - bw * 0.46, by + b.r * 0.06, bw * 0.92, b.r * 0.035);
+      c.fillStyle = C.oroO; c.fillRect(b.x - bw * 0.53, by + b.r * 0.29, bw * 1.06, b.r * 0.03);
+      // Placa dorada.
+      c.fillStyle = C.oro; c.fillRect(b.x - bw * 0.14, by + b.r * 0.13, bw * 0.28, b.r * 0.12);
+      c.fillStyle = C.oroO; c.font = `600 ${Math.round(b.r * 0.08)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('18 · XII', b.x, by + b.r * 0.19);
+      // Fondo oscuro dentro del cristal para que se lea el ramo.
+      const gi = c.createRadialGradient(b.x, b.y - b.ry * 0.2, b.r * 0.1, b.x, b.y, b.ry);
+      gi.addColorStop(0, 'rgba(70,40,30,0.35)'); gi.addColorStop(1, 'rgba(20,10,8,0.55)');
+      c.fillStyle = gi; c.beginPath(); c.ellipse(b.x, b.y, b.r, b.ry, 0, 0, TAU); c.fill();
+      // Montoncito de nieve en el fondo de la bola.
+      c.save(); c.beginPath(); c.ellipse(b.x, b.y, b.r, b.ry, 0, 0, TAU); c.clip();
+      c.fillStyle = '#eef3ff'; c.beginPath(); c.ellipse(b.x, b.y + b.ry * 0.93, b.r * 0.95, b.ry * 0.2, 0, 0, TAU); c.fill();
+      c.fillStyle = '#d6e0f2'; c.beginPath(); c.ellipse(b.x, b.y + b.ry * 0.99, b.r * 0.9, b.ry * 0.15, 0, 0, TAU); c.fill();
       c.restore();
-      // Grano de papel.
-      for (let i = 0, n = W * H / 420; i < n; i++) {
-        c.fillStyle = rng() < 0.55 ? `rgba(31,79,92,${0.025 + rng() * 0.035})` : `rgba(255,255,255,${0.35 + rng() * 0.3})`;
-        c.fillRect(rng() * W, rng() * H, M.DPR, M.DPR);
-      }
-      // Marcas de corte en las esquinas.
-      const m = 18 * M.DPR, l = 14 * M.DPR;
-      c.strokeStyle = rgba(C.ciruela, 0.28); c.lineWidth = M.DPR;
-      for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) {
-        c.beginPath(); c.moveTo(x - sx * l * 0.4, y); c.lineTo(x + sx * l, y); c.moveTo(x, y - sy * l * 0.4); c.lineTo(x, y + sy * l); c.stroke();
-      }
-      const reg = (x, y) => { c.beginPath(); c.arc(x, y, 5 * M.DPR, 0, TAU); c.moveTo(x - 9 * M.DPR, y); c.lineTo(x + 9 * M.DPR, y); c.moveTo(x, y - 9 * M.DPR); c.lineTo(x, y + 9 * M.DPR); c.stroke(); };
-      reg(W / 2, H - m * 0.9);
     },
 
-    flor(c, R, tipo, rng) {
-      if (tipo === 'rosa') {
-        // Rosa en espiral: la palabra «rosa» enroscada desde el centro.
-        c.fillStyle = rgba(C.salmon, 0.9); c.beginPath(); c.arc(0, 0, R * 1.02, 0, TAU); c.fill();
-        c.fillStyle = rgba(C.mandarina, 0.18); c.beginPath(); c.arc(R * 0.04, R * 0.03, R * 0.98, 0, TAU); c.fill();
-        const txt = 'luz·luz·luz·luz·luz·luz·luz·luz·luz·luz·luz·luz·luz·luz·';
-        let th = rng() * TAU, r = R * 0.1, i = 0;
-        while (r < R * 0.9 && i < 320) {
-          const ch = txt[i % txt.length], px = Math.max(R * 0.07, r * 0.42);
-          c.font = fuente(px, 800);
-          const w = c.measureText(ch).width;
-          const col = r < R * 0.35 ? C.ciruela : C.mandarina;
-          impresa(c, ch, Math.cos(th) * r, Math.sin(th) * r, px, th + Math.PI / 2, col, C.ciruela, 800);
-          const dth = (w * 1.02) / r;
-          th += dth; r *= Math.exp(Math.log(1.36) * dth / TAU);
-          i++;
-        }
-      } else if (tipo === 'margarita') {
-        // Pétalos: oes en cursiva que apuntan hacia fuera; centro, un «&».
-        const n = 9, a0 = rng() * TAU;
-        for (let k = 0; k < n; k++) {
-          const a = a0 + k / n * TAU;
-          impresa(c, 'O', Math.cos(a) * R * 0.56, Math.sin(a) * R * 0.56, R * 0.95, a + Math.PI / 2, k % 2 ? C.manteq : mezcla(C.manteq, C.mandarina, 0.25), C.mandarina, 800);
-        }
-        c.fillStyle = C.papel; c.beginPath(); c.arc(0, 0, R * 0.3, 0, TAU); c.fill();
-        impresa(c, '&', 0, 0, R * 0.55, jit(rng, 0.3), C.ciruela, C.mandarina, 400, true);
-      } else {
-        // Dalia: coronas de uves, de fuera adentro.
-        const capas = [[15, 0.78, 0.5, C.mandarina], [11, 0.55, 0.42, C.salmon], [7, 0.32, 0.34, C.ciruela]];
-        const a0 = rng() * TAU;
-        capas.forEach(([n, d, s, col], j) => {
-          for (let k = 0; k < n; k++) {
-            const a = a0 + (k + j * 0.5) / n * TAU;
-            impresa(c, 'V', Math.cos(a) * R * d, Math.sin(a) * R * d, R * s, a - Math.PI / 2, col, j === 2 ? C.mandarina : C.ciruela, 800);
-          }
-        });
-        impresa(c, '*', 0, 0, R * 0.42, rng() * TAU, C.manteq, C.ciruela, 800);
+    // Fuego de la chimenea y luces de la guirnalda.
+    fondoAnimado(ctx, t) {
+      const W = M.W, H = M.H, cx = W * 0.6, cw = W * 0.42, cyy = H * 0.3, ch = H * 0.42;
+      const fx = cx + cw * 0.5, fy = cyy + ch * 0.88;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const halo = ctx.createRadialGradient(fx, fy, 0, fx, fy, cw * 0.6); halo.addColorStop(0, `rgba(255,140,40,${0.28 + 0.06 * Math.sin(t * 9)})`); halo.addColorStop(1, 'rgba(255,120,30,0)');
+      ctx.fillStyle = halo; ctx.fillRect(cx - cw * 0.2, cyy, cw * 1.4, ch * 1.3);
+      for (let i = 0; i < 7; i++) {
+        const x = fx + (i - 3) * cw * 0.05, h = ch * (0.18 + 0.1 * Math.sin(t * (7 + i) + i * 2) + (3 - Math.abs(i - 3)) * 0.03), w = cw * 0.06;
+        ctx.fillStyle = i % 2 ? 'rgba(255,190,60,0.75)' : 'rgba(255,100,30,0.7)';
+        ctx.beginPath(); ctx.moveTo(x - w, fy); ctx.quadraticCurveTo(x - w * 0.6, fy - h * 0.6, x + Math.sin(t * 5 + i) * w * 0.5, fy - h); ctx.quadraticCurveTo(x + w * 0.6, fy - h * 0.6, x + w, fy); ctx.fill();
+      }
+      ctx.restore();
+      // Guirnalda de luces colgada de la repisa de la chimenea.
+      ctx.strokeStyle = '#1d3e28'; ctx.lineWidth = Math.max(3, W * 0.01);
+      const g0 = cx - W * 0.03, g1 = cx + cw + W * 0.03, gy = cyy - H * 0.012;
+      ctx.beginPath(); ctx.moveTo(g0, gy); ctx.quadraticCurveTo((g0 + g1) / 2, gy + H * 0.05, g1, gy); ctx.stroke();
+      const cols = ['#ff5a5a', '#ffd25a', '#5ad1ff', '#7aff8a', '#ff8ad8'];
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14, x = g0 + (g1 - g0) * u, y = gy + 2 * (1 - u) * u * H * 0.05 + H * 0.006;
+        const on = Math.sin(t * 2 + i * 1.3) > -0.3;
+        if (on) { ctx.fillStyle = rgba(cols[i % 5], 0.25); ctx.beginPath(); ctx.arc(x, y, W * 0.025, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = on ? cols[i % 5] : mezcla(cols[i % 5], '#000000', 0.6); ctx.beginPath(); ctx.ellipse(x, y, W * 0.008, W * 0.012, 0, 0, TAU); ctx.fill();
       }
     },
+
+    flor(c, R, tipo, rng) { if (tipo === 'rosa') rosa(c, R, rng); else if (tipo === 'pascua') pascua(c, R, rng); else anemona(c, R, rng); },
     reverso(c, R, tipo, rng) {
-      c.fillStyle = tipo === 'dalia' ? mezcla(C.mandarina, C.ciruela, 0.2) : mezcla(C.salmon, C.mandarina, 0.3);
-      c.beginPath(); c.arc(0, 0, R * 0.85, 0, TAU); c.fill();
-      c.fillStyle = rgba(C.ciruela, 0.18); c.beginPath(); c.arc(R * 0.05, R * 0.05, R * 0.8, 0, TAU); c.fill();
-      const a0 = rng() * TAU;
-      for (let k = 0; k < 6; k++) {
-        const a = a0 + k / 6 * TAU;
-        impresa(c, 'v', Math.cos(a) * R * 0.38, Math.sin(a) * R * 0.38, R * 0.45, a - Math.PI / 2, C.oliva, C.ciruela, 800);
-      }
-      c.fillStyle = C.oliva; c.beginPath(); c.arc(0, 0, R * 0.14, 0, TAU); c.fill();
+      hojas(c, R, rng, 5);
+      const col = tipo === 'rosa' ? C.rojoO : tipo === 'pascua' ? C.pascuaO : C.blancoO;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + rng(); petaloGrad(c, Math.cos(a) * R * 0.45, Math.sin(a) * R * 0.45, R * 0.45, R * 0.3, a, mezcla(col, '#000000', 0.2), col); }
+      elipse(c, 0, 0, R * 0.16, R * 0.16, 0, C.abetoO);
     },
+    // Rama de abeto con agujas y bayas rojas.
     rama(c, L, rng, brotes) {
-      c.lineCap = 'round';
-      c.strokeStyle = C.oliva; c.lineWidth = L * 0.022;
-      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5, -L * 0.05, L, 0); c.stroke();
-      let lado = 1;
-      for (let x = L * 0.16; x < L * 0.95; x += L * 0.13) {
-        const y = -L * 0.025 * Math.sin(Math.PI * x / L), ln = L * (0.26 - 0.09 * x / L), w = ln * 0.26;
-        c.save(); c.translate(x, y); c.rotate(lado * (0.75 + jit(rng, 0.25)));
-        const hojaP = () => { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(ln * 0.45, -w * 1.5, ln, 0); c.quadraticCurveTo(ln * 0.45, w * 1.5, 0, 0); };
-        c.save(); c.translate(ln * 0.035, ln * 0.025); hojaP(); c.fillStyle = rgba(C.ciruela, 0.35); c.fill(); c.restore();
-        hojaP(); c.fillStyle = C.oliva; c.fill();
-        // Nervio escrito: «hoja» en letra pequeñita.
-        const px = Math.max(5 * M.DPR, w * 0.75);
-        c.font = fuente(px, 400, true); c.fillStyle = rgba(C.crema, 0.9); c.textBaseline = 'middle';
-        c.fillText('hoja', ln * 0.2, 0);
-        c.restore();
-        lado = -lado;
+      c.strokeStyle = '#4a2e1a'; c.lineWidth = L * 0.025; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5, -L * 0.05, L, -L * 0.02); c.stroke();
+      for (let i = 0; i < 70; i++) {
+        const u = 0.08 + i / 70 * 0.9, x = L * u, y = -L * 0.05 * Math.sin(Math.PI * u), lado = i % 2 ? 1 : -1, ln = L * (0.12 - u * 0.05);
+        c.strokeStyle = i % 3 ? C.abeto : C.abetoL; c.lineWidth = Math.max(1, L * 0.012);
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + ln * 0.5, y + lado * ln); c.stroke();
       }
-      if (brotes) for (let b = 0; b < 4; b++) {
-        const bx = L * (0.78 + b * 0.07), by = jit(rng, L * 0.14);
-        impresa(c, '*', bx, by, L * 0.13, rng() * TAU, b % 2 ? C.mandarina : C.ciruela, C.salmon, 800);
-      }
+      const nb = brotes ? 7 : 4;
+      for (let i = 0; i < nb; i++) { const x = L * (0.45 + rng() * 0.5), y = jit(rng, L * 0.08); elipse(c, x, y, L * 0.022, L * 0.022, 0, C.baya); elipse(c, x - L * 0.006, y - L * 0.006, L * 0.007, L * 0.007, 0, '#ff9aa4'); }
+      // Una piña pequeña.
+      if (brotes) { const x = L * 0.7, y = L * 0.05; for (let k = 0; k < 4; k++) elipse(c, x, y + k * L * 0.018, L * (0.035 - k * 0.005), L * 0.014, 0, k % 2 ? '#7a4a24' : '#5a341a'); }
     },
     lazo(c, R) {
       for (const s of [-1, 1]) {
         c.save(); c.scale(s, 1);
-        const bucle = () => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(R * 0.5, -R * 0.62, R * 1.08, -R * 0.32, R * 0.96, R * 0.05); c.bezierCurveTo(R * 0.86, R * 0.4, R * 0.35, R * 0.25, 0, 0); };
-        c.save(); c.translate(R * 0.06, R * 0.04); bucle(); c.fillStyle = rgba(C.ciruela, 0.5); c.fill(); c.restore();
-        bucle(); c.fillStyle = C.mandarina; c.fill();
-        c.strokeStyle = C.ciruela; c.lineWidth = R * 0.045; c.lineJoin = 'round'; bucle(); c.stroke();
-        c.strokeStyle = C.mandarina; c.lineWidth = R * 0.16; c.lineCap = 'butt';
-        c.beginPath(); c.moveTo(R * 0.05, R * 0.1); c.quadraticCurveTo(R * 0.25, R * 0.6, R * 0.42, R * 0.98); c.stroke();
+        c.fillStyle = C.rojoO; c.beginPath(); c.moveTo(R * 0.05, R * 0.05); c.lineTo(R * 0.36, R * 0.95); c.lineTo(R * 0.24, R * 0.86); c.lineTo(R * 0.16, R * 0.97); c.lineTo(-R * 0.02, R * 0.1); c.closePath(); c.fill();
+        petaloGrad(c, R * 0.42, -R * 0.06, R * 0.42, R * 0.25, -0.2, C.rojo, C.rojoL);
+        elipse(c, R * 0.3, -R * 0.02, R * 0.14, R * 0.09, -0.2, C.rojoO);
         c.restore();
       }
-      c.fillStyle = C.ciruela; c.beginPath(); c.arc(0, 0, R * 0.17, 0, TAU); c.fill();
-      letra(c, '&', 0, 0, R * 0.24, 0, C.crema, 400, true);
+      elipse(c, 0, 0, R * 0.16, R * 0.16, 0, C.rojoO); elipse(c, -R * 0.04, -R * 0.04, R * 0.07, R * 0.07, 0, C.rojo);
     },
     tallo(ctx, pts) {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = C.oliva; ctx.lineWidth = 2.4 * M.DPR;
-      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const p of pts) ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const p of pts) ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = C.abetoO; ctx.lineWidth = 3.6 * M.DPR; ctx.stroke();
+      ctx.strokeStyle = C.abetoL; ctx.lineWidth = 1.4 * M.DPR; ctx.stroke();
     },
-    conoInterior(ctx, hull) {
-      ctx.fillStyle = mezcla(C.salmon, C.ciruela, 0.28);
-      camino(ctx, hull.map((p) => [p.x, p.y])); ctx.fill();
-    },
-    conoFrente(ctx, arc, barc, cono) {
+    conoInterior(ctx, hull) { ctx.fillStyle = mezcla(C.papelO, '#2a1610', 0.45); camino(ctx, hull.map((p) => [p.x, p.y])); ctx.fill(); },
+    // Papel crema con lunares dorados y pliegues suaves.
+    conoFrente(ctx, arc, barc) {
       const forma = arc.map((p) => [p.x, p.y]).concat(barc.slice().reverse().map((p) => [p.x, p.y]));
-      ctx.save();
-      camino(ctx, forma.map(([x, y]) => [x + 4 * M.DPR, y + 3 * M.DPR])); ctx.fillStyle = rgba(C.mandarina, 0.5); ctx.fill();
-      camino(ctx, forma); ctx.fillStyle = C.crema; ctx.fill();
-      ctx.clip();
-      // Columnas de «texto» de periódico.
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      for (const [x, y] of forma) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      const paso = 6.5 * M.DPR;
-      ctx.strokeStyle = rgba(C.ciruela, 0.32); ctx.lineWidth = 2.2 * M.DPR; ctx.lineCap = 'butt';
-      let fila = 0;
-      for (let y = y0 + paso; y < y1; y += paso, fila++) {
-        if (fila % 9 === 4) continue;
-        ctx.setLineDash([(14 + (fila * 7) % 23) * M.DPR, 3 * M.DPR, (9 + (fila * 5) % 17) * M.DPR, 3 * M.DPR]);
-        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-      }
-      ctx.setLineDash([]);
-      for (let k = 0; k < 12; k++) {
-        const i = Math.round(((k / 12) * TAU + 0.15) % TAU / TAU * cono.N) % cono.N, a = cono.top[i], b = cono.bot[i];
-        if (a.z < 0.02) continue;
-        ctx.strokeStyle = rgba(C.mandarina, 0.5); ctx.lineWidth = 1.2 * M.DPR;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
+      const xs = forma.map((p) => p[0]), ys = forma.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, C.papelO); g.addColorStop(0.4, C.papel); g.addColorStop(1, mezcla(C.papelO, '#000000', 0.15));
+      ctx.fillStyle = g; camino(ctx, forma); ctx.fill();
+      ctx.save(); camino(ctx, forma); ctx.clip();
+      const abajo = barc[Math.floor(barc.length / 2)], paso = Math.max(1, Math.floor(arc.length / 7));
+      for (let i = 0; i < arc.length - 1; i += paso) { const p = arc[i]; ctx.strokeStyle = rgba('#8a7350', 0.35); ctx.lineWidth = 1.5 * M.DPR; ctx.beginPath(); ctx.moveTo(abajo.x, abajo.y); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+      ctx.fillStyle = C.oro; const pasoL = (x1 - x0) / 7;
+      for (let y = y0; y < y1; y += pasoL) for (let x = x0 + ((y - y0) / pasoL % 2) * pasoL / 2; x < x1; x += pasoL) { ctx.beginPath(); ctx.arc(x, y, pasoL * 0.09, 0, TAU); ctx.fill(); }
       ctx.restore();
-      ctx.strokeStyle = C.ciruela; ctx.lineWidth = 1.6 * M.DPR;
-      camino(ctx, arc.map((p) => [p.x, p.y]), false); ctx.stroke();
+      ctx.strokeStyle = C.papelO; ctx.lineWidth = 2 * M.DPR; ctx.lineJoin = 'round'; camino(ctx, forma); ctx.stroke();
     },
     cinta(ctx, tramos, bw) {
       ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
       for (const tr of tramos) {
-        ctx.strokeStyle = C.mandarina; ctx.lineWidth = bw * tr[0].k;
-        camino(ctx, tr.map((p) => [p.x, p.y]), false); ctx.stroke();
-        ctx.strokeStyle = C.ciruela; ctx.lineWidth = 1.2 * M.DPR;
-        camino(ctx, tr.map((p) => [p.x, p.y - bw * 0.32 * p.k]), false); ctx.stroke();
-        camino(ctx, tr.map((p) => [p.x, p.y + bw * 0.32 * p.k]), false); ctx.stroke();
+        const p = tr.map((q) => [q.x, q.y]);
+        ctx.strokeStyle = C.rojoO; ctx.lineWidth = bw * tr[0].k * 1.2; camino(ctx, p, false); ctx.stroke();
+        ctx.strokeStyle = C.rojo; ctx.lineWidth = bw * tr[0].k * 0.85; camino(ctx, p, false); ctx.stroke();
+        ctx.strokeStyle = C.oro; ctx.lineWidth = bw * tr[0].k * 0.12; camino(ctx, p, false); ctx.stroke();
       }
     },
     cohete(ctx, pos, estela, t, fi) {
-      ctx.font = fuente(9 * M.DPR, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      estela.forEach((q, k) => {
-        ctx.fillStyle = rgba(TINTAS[(fi + k) % 3], 0.75 - k * 0.09);
-        ctx.fillText(LETRAS[(fi * 3 + k) % LETRAS.length], q.x, q.y + k * 2 * M.DPR);
-      });
-      ctx.save(); ctx.translate(pos.x, pos.y); ctx.rotate(Math.sin(t * 9 + fi) * 0.25);
-      ctx.font = fuente(19 * M.DPR, 800); ctx.fillStyle = C.ciruela;
-      ctx.fillText(LETRAS[fi % 10], 0, 0);
-      ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      estela.forEach((q, k) => { ctx.globalAlpha = 0.8 - k * 0.1; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(q.x, q.y, (2.6 - k * 0.25) * M.DPR, 0, TAU); ctx.fill(); });
+      ctx.globalAlpha = 1; const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 8 * M.DPR); g.addColorStop(0, '#ffffff'); g.addColorStop(1, 'rgba(200,230,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pos.x, pos.y, 8 * M.DPR, 0, TAU); ctx.fill(); ctx.restore();
     },
+    // Estallido de copos de nieve.
     estallido(ctx, x, y, R, tau, chispas) {
-      if (tau < 0.4) {
-        const u = tau / 0.4;
-        ctx.strokeStyle = rgba(C.mandarina, 0.5 * (1 - u)); ctx.lineWidth = 2 * M.DPR;
-        ctx.beginPath(); ctx.arc(x, y, R * (0.4 + 1.3 * u), 0, TAU); ctx.stroke();
-      }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = fuente(12 * M.DPR, 800);
+      ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round';
       for (const [a, d, life, h, h2] of chispas) {
-        const L = life * 1.4; if (tau > L) continue;
-        const age = tau / L, e = 1 - Math.exp(-4 * tau);
-        const px = x + Math.cos(a) * R * d * 1.4 * e, py = y + Math.sin(a) * R * d * 1.4 * e + R * 0.5 * tau * tau;
-        const s = (0.6 + h2 * 0.9) * (1 - age * 0.4);
-        ctx.save(); ctx.translate(px, py); ctx.rotate(a + tau * (h2 - 0.5) * 6); ctx.scale(s, s);
-        ctx.fillStyle = rgba(TINTAS[Math.floor(h * TINTAS.length)], 0.9 * (1 - age));
-        ctx.fillText(LETRAS[Math.floor(h2 * LETRAS.length)], 0, 0);
-        ctx.restore();
+        const L = life * 1.7; if (tau > L) continue;
+        const e = 1 - Math.exp(-4 * tau), px = x + Math.cos(a) * R * d * 1.3 * e, py = y + Math.sin(a) * R * d * 1.3 * e + R * 0.2 * tau * tau, s = (2.5 + h2 * 3.5) * M.DPR;
+        ctx.globalAlpha = Math.min(1, (L - tau) / (L * 0.35)); ctx.lineWidth = Math.max(1, s * 0.25);
+        for (let k = 0; k < 3; k++) { const b = k * Math.PI / 3 + tau * 2 + h * 6; ctx.beginPath(); ctx.moveTo(px - Math.cos(b) * s, py - Math.sin(b) * s); ctx.lineTo(px + Math.cos(b) * s, py + Math.sin(b) * s); ctx.stroke(); }
       }
+      ctx.globalAlpha = 1;
     },
-    ambiente(ctx, x, y, R, tau, k) {
-      const e = 1 - Math.exp(-3 * tau);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = fuente(11 * M.DPR, 800);
-      for (let j = 0; j < 10; j++) {
-        const a = j / 10 * TAU + k;
-        ctx.fillStyle = rgba(TINTAS[(j + k) % 3], 0.55 * (1 - tau / 1.8));
-        ctx.fillText(j % 2 ? '*' : LETRAS[(j + k * 3) % LETRAS.length], x + Math.cos(a) * R * 1.4 * e, y + Math.sin(a) * R * 1.4 * e + R * 0.4 * tau * tau);
+    // Al final de cada fotograma: la nieve dentro de la bola y el cristal por encima.
+    post(ctx, t) {
+      const b = bola(), D = M.DPR;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.save(); ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r, b.ry, 0, 0, TAU); ctx.clip();
+      // Al empezar la nieve se agita y gira; luego cae despacio.
+      const agita = Math.exp(-t / 3), giro = agita * 3.5;
+      ctx.fillStyle = '#ffffff';
+      for (const f of COPOS) {
+        let y = ((f.y + t * f.v * (1 - agita * 0.6)) % 1) * 2 - 1, x = f.x + Math.sin(t * 0.8 + f.f) * 0.04;
+        if (giro > 0.01) { const a = giro * (1 - Math.hypot(x, y) * 0.5) + f.f * agita, ca = Math.cos(a), sa = Math.sin(a); [x, y] = [x * ca - y * sa, x * sa + y * ca]; }
+        if (x * x + y * y > 0.9) continue;
+        ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 2 + f.f) ** 2;
+        ctx.beginPath(); ctx.arc(b.x + x * b.r, b.y + y * b.ry, f.r * D, 0, TAU); ctx.fill();
       }
+      ctx.globalAlpha = 1;
+      // Reflejos del cristal.
+      const borde = ctx.createRadialGradient(b.x, b.y, b.r * 0.8, b.x, b.y, b.ry);
+      borde.addColorStop(0, 'rgba(200,230,255,0)'); borde.addColorStop(1, 'rgba(200,230,255,0.28)');
+      ctx.fillStyle = borde; ctx.fillRect(b.x - b.r, b.y - b.ry, b.r * 2, b.ry * 2);
+      ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = b.r * 0.035; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r * 0.9, b.ry * 0.9, 0, Math.PI * 1.12, Math.PI * 1.38); ctx.stroke();
+      ctx.lineWidth = b.r * 0.018; ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r * 0.9, b.ry * 0.9, 0, Math.PI * 1.43, Math.PI * 1.5); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,170,90,0.25)'; ctx.lineWidth = b.r * 0.03; ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r * 0.92, b.ry * 0.92, 0, -0.25, 0.35); ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(220,235,255,0.5)'; ctx.lineWidth = Math.max(1.5, 1.5 * D); ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r, b.ry, 0, 0, TAU); ctx.stroke();
     },
   };
 })();
@@ -640,7 +662,7 @@ setTimeout(() => cab.classList.add('on'), 250);
 
 </script>
 <!-- Galería «Ramos» -->
-<script>window.GALERIA_TEMA = { modo: 'papel', fondo: '#f5efe4', fondo2: '#f6e3da', texto: '#1f4f5c', acento: '#d9643a', suave: '#4f7f6c', borde: '#1f4f5c', celda: '#efe7da', fTitulo: '"Fraunces",Georgia,serif', fTexto: '"Fraunces",Georgia,serif', tamTitulo: '40px', tamTexto: '17px' };</script>
+<script>window.GALERIA_TEMA = { modo: 'noche', fondo: '#2a1610', fondo2: '#4a2418', texto: '#f8f3ea', acento: '#e7b84a', suave: '#f2b8a8', borde: 'rgba(231,184,74,.38)', celda: 'rgba(255,255,255,.06)', fTitulo: '"Playfair Display",Georgia,serif', fTexto: '"Playfair Display",Georgia,serif', tamTitulo: '34px', tamTexto: '18px' };</script>
 <script src="../dias.js"></script>
 <script src="../galeria.js"></script>
 </body>
