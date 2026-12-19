@@ -177,7 +177,7 @@
   .gota.mal{background:#b3263a;animation:errorBola .3s;--dx:0px;--dy:0px}
   .galleta.mirar .gota{cursor:default}
   #galPie.mal #galVidas{color:#b3263a}
-  #coposPie.mal #coposEstado,#cuentaPie.mal #cuentaVidas,#envPie.mal #envVidas,#trinPie.mal #trinVidas,#campPie.mal #campFallos{color:#b3263a}
+  #coposPie.mal #coposEstado,#cuentaPie.mal #cuentaVidas,#envPie.mal #envVidas,#trinPie.mal #trinVidas,#campPie.mal #campFallos,#adornaPie.mal #adornaVidas{color:#b3263a}
   .cuenta-opc{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:center;gap:10px}
   .cuenta-opc button{min-width:56px;padding:12px 0;border:2px solid #f0d77a;border-radius:12px;background:#7a1f2e;color:#fff5dc;font:700 22px/1 Georgia,serif;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3)}
   .cuenta-opc button.mal{background:#b3263a;animation:errorBola .3s;--dx:0px;--dy:0px}
@@ -349,6 +349,10 @@
       <div class="t-pie" id="trinPie" hidden aria-live="polite"><span id="trinCuenta">0 de 15 chimeneas</span><span id="trinVidas">Vidas: ♥♥♥</span></div>
       <div class="estrellas" id="campanasJuego" hidden><canvas id="campCv" aria-label="Tres campanas: toca la columna de cada nota cuando llegue a la línea dorada"></canvas></div>
       <div class="t-pie" id="campPie" hidden aria-live="polite"><span id="campCuenta">0 de 20 notas</span><span id="campFallos">Fallos: 0 de 5</span></div>
+      <div class="estrellas" id="adornaJuego" hidden><canvas id="adornaCv" aria-label="Árbol de Navidad que se mueve: toca para lanzarle una bola"></canvas></div>
+      <div class="t-pie" id="adornaPie" hidden aria-live="polite"><span id="adornaCuenta">0 de 10 bolas</span><span id="adornaVidas">Vidas: ♥♥♥</span></div>
+      <div class="estrellas" id="abrirJuego" hidden><canvas id="abrirCv" aria-label="El último regalo: tócalo para quitarle el papel"></canvas></div>
+      <div class="t-pie" id="abrirPie" hidden aria-live="polite"><span id="abrirCapa">Capa 1 de 3</span><span id="abrirEstado"></span></div>
     </div>
     <div class="premio" id="premio" hidden>
       <p class="msg" id="pMsg"></p>
@@ -396,8 +400,11 @@ const DIAS = {
   17: { juego: 'copos', vale: 'una noche de pelis con mantita y palomitas; tú eliges la peli.' },
   18: { juego: 'cuenta', vale: 'una cena especial que te cocino yo, con tu plato favorito.' },
   19: { juego: 'envolver', vale: 'un regalo sorpresa que te llevaré el domingo.' },
-  20: { juego: 'trineo', vale: 'un brunch juntos el fin de semana.' },
-  21: { juego: 'campanas', vale: 'una noche de karaoke en casa.' },
+  20: { juego: 'trineo', vale: 'un libro a escoger.' },
+  21: { juego: 'campanas', vale: 'un masaje con crema de 15 minutos.' },
+  22: { juego: 'adorna', vale: 'escoger la peli que veremos juntos.' },
+  23: { juego: 'rasca', vale: 'ver amanecer juntos con un café.' },
+  24: { juego: 'abrir', vale: 'una escapada juntos.' },
 };
 const TAU = Math.PI * 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1090,9 +1097,10 @@ function abrirTarjeta(k) {
   const PARTES = { parejas: ['tablero', 'tPie'], rasca: ['rasca', 'rascaPie'], circuito: ['circuito', 'circPie'], laberinto: ['lab', 'labPie'], simon: ['simon', 'simonPie'], atrapa: ['atrapa', 'atrPie'], sopa: ['sopa', 'sopaPie'], puzle: ['puzle', 'puzlePie'],
     bolas: ['bolas', 'bolasPie'], palabra: ['palabra', 'palPie'], torre: ['torre', 'torrePie'],
     distinta: ['distinta', 'distPie'], estrellas: ['estrellas', 'estrPie'], chimenea: ['chimenea', 'chimPie'], reno: ['reno', 'renoPie'], galletas: ['galletas', 'galPie'], copos: ['copos', 'coposPie'], cuenta: ['cuentaJuego', 'cuentaPie'],
-    envolver: ['envolverJuego', 'envPie'], trineo: ['trineoJuego', 'trinPie'], campanas: ['campanasJuego', 'campPie'] };
+    envolver: ['envolverJuego', 'envPie'], trineo: ['trineoJuego', 'trinPie'], campanas: ['campanasJuego', 'campPie'],
+    adorna: ['adornaJuego', 'adornaPie'], abrir: ['abrirJuego', 'abrirPie'] };
   for (const [t, ids] of Object.entries(PARTES)) for (const id of ids) document.getElementById(id).hidden = t !== tipo;
-  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre, distinta, estrellas, chimenea, reno, galletas, copos, cuenta, envolver, trineo: juegoTrineo, campanas }[tipo] || parejas)(k.n);
+  ({ parejas, rasca, circuito, laberinto, simon, atrapa, sopa, puzle, bolas, palabra, torre, distinta, estrellas, chimenea, reno, galletas, copos, cuenta, envolver, trineo: juegoTrineo, campanas, adorna, abrir }[tipo] || parejas)(k.n);
 }
 
 /* ---------- Juego: la bola distinta (12 rondas en 60 s; cada fallo resta 3 s) ---------- */
@@ -2174,6 +2182,161 @@ function campanas(n) {
   notas = []; aciertos = 0; fallos = 0; pintarPie(); pie.classList.remove('mal');
   raf = requestAnimationFrame(cuadro);
   tapa(caja, '', 'Empezar', empezar);
+}
+
+/* ---------- Juego: adorna el árbol (lanza 10 bolas al árbol que se mueve; 3 fallos y se acaba) ---------- */
+function adorna(n) {
+  const META = 10, VIDAS = 3, ALTO = 0.5;
+  document.getElementById('jSub').textContent = `Toca para lanzar una bola al árbol, que se mueve. Cuelga ${META} bolas; si fallas ${VIDAS} veces, vuelves a empezar.`;
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('adornaJuego'), viejo = document.getElementById('adornaCv'), c = viejo.cloneNode(true); viejo.replaceWith(c);
+  caja.querySelector('.tapa')?.remove();
+  const x = c.getContext('2d'), pie = document.getElementById('adornaPie'), cuentaEl = document.getElementById('adornaCuenta'), vidasEl = document.getElementById('adornaVidas');
+  const nieve = Array.from({ length: 30 }, () => ({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random(), v: 0.015 + Math.random() * 0.03 }));
+  const COLS = ['#c9374b', '#f0d77a', '#2f7fd0', '#8e44ad', '#e86f2c', '#fff5dc'];
+  let W = 0, H = 0, dpr = 1, raf = 0, ult = 0, jugando = false, puestas = [], vidas = VIDAS, arbolX = 0.5, fase = 0, bola = null, fallo = null;
+  // PRUEBA: window.__adorna = () => ({ arbolX, bola, puestas: puestas.length, vidas, jugando });
+  const lanzar = (e) => { if (e) e.preventDefault(); if (!jugando || bola) return; bola = { y: 0.9, col: COLS[puestas.length % COLS.length] }; };
+  const teclas = (e) => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') lanzar(e); };
+  c.addEventListener('pointerdown', lanzar);
+  document.addEventListener('keydown', teclas);
+  pararJuego = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', teclas); jugando = false; pararJuego = null; };
+  const pintarPie = () => { if (puestas.length < META) cuentaEl.textContent = `${puestas.length} de ${META} bolas`; vidasEl.textContent = `Vidas: ${'♥'.repeat(Math.max(0, vidas))}${'♡'.repeat(VIDAS - Math.max(0, vidas))}`; };
+  function medir() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (w && (w !== W || h !== H)) { W = c.width = w; H = c.height = h; }
+  }
+  // Medio ancho del árbol a la altura del lanzamiento (en fracción del ancho).
+  const ANCHO = 0.14;
+  function empezar() { puestas = []; vidas = VIDAS; bola = null; fallo = null; fase = 0; jugando = true; pie.classList.remove('mal'); pintarPie(); }
+  function paso(dt, now) {
+    fase += dt * (1.0 + puestas.length * 0.09);
+    arbolX = 0.5 + Math.sin(fase) * 0.3;
+    if (!bola) return;
+    bola.y -= dt * 2.2;
+    if (bola.y <= ALTO) {
+      const dx = 0.5 - arbolX;
+      if (Math.abs(dx) < ANCHO) {
+        puestas.push({ dx, dy: (Math.random() - 0.5) * 0.06, col: bola.col }); bola = null; pintarPie();
+        if (puestas.length >= META) {
+          jugando = false; cuentaEl.textContent = '¡Lo has conseguido!';
+          hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (err) { /* sin almacenamiento */ }
+          setTimeout(() => mostrarPremio(n), 1200);
+        }
+      } else {
+        fallo = { t: now, col: bola.col }; bola = null; vidas--; pintarPie();
+        pie.classList.add('mal'); setTimeout(() => pie.classList.remove('mal'), 450);
+        if (vidas <= 0) { jugando = false; setTimeout(() => tapa(caja, `Se cayeron ${VIDAS} bolas al suelo con ${puestas.length} colgadas. La puerta sigue cerrada… ¡prueba otra vez!`, 'Volver a intentarlo', empezar), 700); }
+      }
+    }
+  }
+  function cuadro(now) {
+    medir();
+    const dt = Math.min(0.05, (now - (ult || now)) / 1000); ult = now;
+    if (W) {
+      if (jugando) paso(dt, now);
+      cieloNoche(x, W, H, nieve, now, dpr);
+      x.fillStyle = '#eef3ff'; x.beginPath(); x.ellipse(W / 2, H * 1.02, W * 0.8, H * 0.12, 0, 0, 7); x.fill();
+      // Árbol que se mueve de lado a lado.
+      const ax = arbolX * W, top = H * 0.16, base = H * 0.7;
+      x.fillStyle = '#6b4a2e'; x.fillRect(ax - W * 0.03, base, W * 0.06, H * 0.06);
+      [[0.1, 0.16, 0.38], [0.15, 0.3, 0.55], [0.2, 0.45, 0.72]].forEach(([hw, y0, y1], i) => {
+        x.fillStyle = ['#2f6b4a', '#357a52', '#3c875a'][i]; x.beginPath(); x.moveTo(ax, H * y0); x.lineTo(ax + W * hw, H * y1); x.lineTo(ax - W * hw, H * y1); x.closePath(); x.fill();
+      });
+      x.fillStyle = '#ffd27a'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? W * 0.02 : W * 0.045; x.lineTo(ax + Math.cos(a) * r, top - H * 0.01 + Math.sin(a) * r); } x.closePath(); x.fill();
+      for (const b of puestas) { x.fillStyle = b.col; x.beginPath(); x.arc(ax + b.dx * W, H * (ALTO + b.dy), W * 0.026, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.arc(ax + b.dx * W - W * 0.008, H * (ALTO + b.dy) - W * 0.008, W * 0.007, 0, 7); x.fill(); }
+      // Bola en vuelo o esperando abajo.
+      const by = bola ? bola.y : 0.9, col = bola ? bola.col : COLS[puestas.length % COLS.length];
+      if (jugando || bola) { x.fillStyle = col; x.beginPath(); x.arc(W / 2, H * by, W * 0.03, 0, 7); x.fill(); x.fillStyle = '#f0d77a'; x.fillRect(W / 2 - W * 0.008, H * by - W * 0.042, W * 0.016, W * 0.014); }
+      if (fallo && now - fallo.t < 600) { const k = (now - fallo.t) / 600; x.globalAlpha = 1 - k; x.fillStyle = fallo.col; x.beginPath(); x.arc(W / 2 + k * W * 0.1, H * (ALTO + k * k * 0.5), W * 0.03, 0, 7); x.fill(); x.globalAlpha = 1; }
+      // Marca de puntería: línea discreta hacia arriba.
+      x.strokeStyle = 'rgba(255,255,255,.18)'; x.setLineDash([4 * dpr, 6 * dpr]); x.lineWidth = 1.5 * dpr; x.beginPath(); x.moveTo(W / 2, H * 0.86); x.lineTo(W / 2, H * ALTO); x.stroke(); x.setLineDash([]);
+      if (!jugando && vidas > 0 && !puestas.length) { x.fillStyle = '#fff5dc'; x.font = `italic 600 ${Math.round(W * 0.05)}px Georgia, serif`; x.textAlign = 'center'; x.fillText('Toca para lanzar', W / 2, H * 0.96); }
+    }
+    raf = requestAnimationFrame(cuadro);
+  }
+  puestas = []; vidas = VIDAS; pintarPie(); pie.classList.remove('mal');
+  raf = requestAnimationFrame(cuadro);
+  tapa(caja, '', 'Empezar', empezar);
+}
+
+/* ---------- Juego: abre el último regalo (quitar 3 capas de papel tocando) ---------- */
+function abrir(n) {
+  const CAPAS = [['#c9374b', '#f0d77a'], ['#2f6b4a', '#fff5dc'], ['#f0d77a', '#c9374b']], TOQUES = 6;
+  document.getElementById('jSub').textContent = 'El último regalo viene muy bien envuelto. Toca el paquete para ir quitándole el papel, capa a capa.';
+  if (pararJuego) pararJuego();
+  const caja = document.getElementById('abrirJuego'), viejo = document.getElementById('abrirCv'), c = viejo.cloneNode(true); viejo.replaceWith(c);
+  caja.querySelector('.tapa')?.remove();
+  const x = c.getContext('2d'), cuentaEl = document.getElementById('abrirCapa'), estadoEl = document.getElementById('abrirEstado');
+  const nieve = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random(), v: 0.015 + Math.random() * 0.03 }));
+  let W = 0, H = 0, dpr = 1, raf = 0, capa = 0, toques = 0, trozos = [], golpe = 0, abierto = 0, rotos = [];
+  // PRUEBA: window.__abrirJ = () => ({ capa, toques, abierto });
+  const pintarPie = () => { cuentaEl.textContent = capa < CAPAS.length ? `Capa ${capa + 1} de ${CAPAS.length}` : '¡Abierto!'; estadoEl.textContent = capa < CAPAS.length ? '✦'.repeat(toques) + '·'.repeat(TOQUES - toques) : ''; };
+  function tocar(e) {
+    if (e) e.preventDefault();
+    if (capa >= CAPAS.length) return;
+    const now = performance.now(); golpe = now; toques++;
+    const col = CAPAS[capa];
+    for (let i = 0; i < 4; i++) trozos.push({ x: 0.5 + (Math.random() - 0.5) * 0.3, y: 0.55 + (Math.random() - 0.5) * 0.25, vx: (Math.random() - 0.5) * 0.9, vy: -0.3 - Math.random() * 0.5, g: Math.random() * 6, col: col[Math.random() < 0.7 ? 0 : 1], t: now });
+    rotos.push({ a: Math.random() * 6.28, d: 0.1 + Math.random() * 0.15 });
+    if (toques >= TOQUES) {
+      capa++; toques = 0; rotos = [];
+      if (capa >= CAPAS.length) {
+        abierto = now;
+        hechos.add(n); try { localStorage.setItem('adviento-' + n, 'hecho'); } catch (err) { /* sin almacenamiento */ }
+        setTimeout(() => mostrarPremio(n), 1800);
+      }
+    }
+    pintarPie();
+  }
+  const teclas = (e) => { if (e.key === ' ' || e.key === 'Enter') tocar(e); };
+  c.addEventListener('pointerdown', tocar);
+  document.addEventListener('keydown', teclas);
+  pararJuego = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', teclas); pararJuego = null; };
+  function medir() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (w && (w !== W || h !== H)) { W = c.width = w; H = c.height = h; }
+  }
+  function cuadro(now) {
+    medir();
+    if (W) {
+      cieloNoche(x, W, H, nieve, now, dpr);
+      x.fillStyle = '#eef3ff'; x.beginPath(); x.ellipse(W / 2, H * 1.0, W * 0.8, H * 0.16, 0, 0, 7); x.fill();
+      const cx = W / 2, cy = H * 0.58, s = W * 0.46, sac = now - golpe < 160 ? Math.sin(now / 18) * 5 * dpr : 0;
+      if (capa < CAPAS.length) {
+        // Caja envuelta con la capa actual; se ven rasgaduras con la capa de debajo.
+        const [p, cinta] = CAPAS[capa], debajo = CAPAS[capa + 1] ? CAPAS[capa + 1][0] : '#a0764a';
+        x.save(); x.translate(cx + sac, cy);
+        x.fillStyle = p; x.fillRect(-s / 2, -s / 2, s, s);
+        x.fillStyle = 'rgba(255,255,255,.15)'; for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(-s * 0.35 + i * s * 0.18, -s * 0.3 + (i % 2) * s * 0.5, s * 0.04, 0, 7); x.fill(); }
+        for (const r of rotos) { x.fillStyle = debajo; x.beginPath(); const rx = Math.cos(r.a) * s * r.d, ry = Math.sin(r.a) * s * r.d; x.moveTo(rx, ry - s * 0.1); x.lineTo(rx + s * 0.09, ry + s * 0.04); x.lineTo(rx - s * 0.02, ry + s * 0.1); x.lineTo(rx - s * 0.08, ry - s * 0.02); x.closePath(); x.fill(); }
+        x.fillStyle = cinta; x.fillRect(-s * 0.07, -s / 2, s * 0.14, s); x.fillRect(-s / 2, -s * 0.07, s, s * 0.14);
+        x.beginPath(); x.ellipse(-s * 0.15, -s * 0.58, s * 0.16, s * 0.09, -0.5, 0, 7); x.ellipse(s * 0.15, -s * 0.58, s * 0.16, s * 0.09, 0.5, 0, 7); x.fill();
+        x.restore();
+      } else {
+        // Caja abierta: la tapa sale volando y brilla la luz de dentro.
+        const k = Math.min(1, (now - abierto) / 900);
+        x.save(); x.translate(cx, cy);
+        const halo = x.createRadialGradient(0, -s * 0.5, 0, 0, -s * 0.5, s * 1.2); halo.addColorStop(0, `rgba(255,225,140,${0.7 * k})`); halo.addColorStop(1, 'rgba(255,225,140,0)');
+        x.fillStyle = halo; x.fillRect(-s * 1.3, -s * 1.7, s * 2.6, s * 2.2);
+        x.fillStyle = '#a0764a'; x.fillRect(-s / 2, -s / 2, s, s); x.fillStyle = '#7d5836'; x.fillRect(-s / 2, -s / 2, s, s * 0.08);
+        x.fillStyle = '#c9a06a'; x.save(); x.translate(s * 0.6 * k, -s * 0.6 - s * 0.6 * k); x.rotate(k * 0.8); x.fillRect(-s * 0.55, -s * 0.1, s * 1.1, s * 0.2); x.restore();
+        x.fillStyle = '#fff5dc'; x.save(); x.translate(0, -s * 0.45 - k * s * 0.3); x.rotate(-0.05); x.fillRect(-s * 0.28, -s * 0.18, s * 0.56, s * 0.36); x.fillStyle = '#c9374b'; x.beginPath(); x.moveTo(-s * 0.28, -s * 0.18); x.lineTo(0, s * 0.02); x.lineTo(s * 0.28, -s * 0.18); x.lineWidth = 2 * dpr; x.strokeStyle = '#c9374b'; x.stroke(); x.restore();
+        x.restore();
+        for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28, d = k * W * 0.45; x.globalAlpha = 1 - k * 0.6; x.fillStyle = COLORES_REGALO[i % COLORES_REGALO.length][i % 2]; x.fillRect(cx + Math.cos(a) * d, cy - s * 0.4 + Math.sin(a) * d * 0.8 + k * k * H * 0.1, 4 * dpr, 7 * dpr); }
+        x.globalAlpha = 1;
+      }
+      trozos = trozos.filter((t) => now - t.t < 1100);
+      for (const t of trozos) { const k = (now - t.t) / 1000; x.globalAlpha = Math.max(0, 1 - k); x.save(); x.translate((t.x + t.vx * k) * W, (t.y + t.vy * k + 0.9 * k * k) * H); x.rotate(t.g + k * 6); x.fillStyle = t.col; x.fillRect(-W * 0.02, -W * 0.012, W * 0.04, W * 0.024); x.restore(); }
+      x.globalAlpha = 1;
+      if (capa === 0 && toques === 0) { x.fillStyle = '#fff5dc'; x.font = `italic 600 ${Math.round(W * 0.05)}px Georgia, serif`; x.textAlign = 'center'; x.fillText('Toca el paquete', W / 2, H * 0.2); }
+    }
+    raf = requestAnimationFrame(cuadro);
+  }
+  pintarPie();
+  raf = requestAnimationFrame(cuadro);
 }
 
 // Capa que tapa un juego con un texto y un botón (empezar o reintentar).
