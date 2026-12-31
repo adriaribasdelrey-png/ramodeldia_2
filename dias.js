@@ -42,6 +42,13 @@ window.RAMOS = [
   { fecha: "2026-12-31", estilo: "Art déco (Nochevieja)", fondo: "#0b0d15", colores: ["#d9ab4a", "#9b1f42", "#0f7a62"] },
   { fecha: "2027-01-01", estilo: "Porcelana y oro (Año Nuevo)", fondo: "#e9f0ee", colores: ["#5c9c8c", "#f6c4bd", "#c9962f"] },
   { fecha: "2027-01-02", estilo: "Bordado", fondo: "#ece1cd", colores: ["#d9503f", "#33508f", "#e2a02f"] },
-  { fecha: "2027-01-03", estilo: "Neón", fondo: "#120a20", colores: ["#ff3d9a", "#2fe6ff", "#ffb52e"] }
+  { fecha: "2027-01-03", estilo: "Neón", fondo: "#120a20", colores: ["#ff3d9a", "#2fe6ff", "#ffb52e"] },
+  { fecha: "2027-01-04", estilo: "Azulejo de Lisboa", fondo: "#f7f8f3", colores: ["#2457ad", "#ecb234", "#cf4532"] },
+  { fecha: "2027-01-05", estilo: "Noche de Reyes (especial)", fondo: "#0a0e2e", colores: ["#b3203f", "#7a2fa0", "#e3b04b"] },
+  { fecha: "2027-01-06", estilo: "Día de Reyes (especial)", fondo: "#bfe0d2", colores: ["#e2473f", "#f6bd41", "#4f9a62"] },
+  { fecha: "2027-01-07", estilo: "Origami", fondo: "#fdf5e8", colores: ["#ee6a55", "#3b6ca8", "#f3b440"] },
+  { fecha: "2027-01-08", estilo: "Ola japonesa (grabado)", fondo: "#f1e6cc", colores: ["#17365c", "#c63d2d", "#dca03c"] },
+  { fecha: "2027-01-09", estilo: "Pizarra y tiza", fondo: "#23423a", colores: ["#ff9fb2", "#ffe07a", "#93cdfa"] },
+  { fecha: "2027-01-10", estilo: "Plastilina", fondo: "#c9ecf6", colores: ["#ef5148", "#fdc93d", "#3d86d8"] }
 ];
 window.DIAS = window.RAMOS.map((r) => r.fecha);

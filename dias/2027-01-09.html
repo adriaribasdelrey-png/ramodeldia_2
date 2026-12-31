@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ramo del día</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#23423a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&display=swap">
+<style>
+  /* Pizarra y tiza: margaritas, rosas y cosmos dibujados con tizas de colores, con garabatos, una mariposa y la repisa del borrador */
+  :root{ --fondo:#23423a;--marca:#ff9fb2;--fecha:#ffe07a;--saludo:#f7f5ec;--f-marca:"Cabin Sketch",system-ui,sans-serif;--f-fecha:"Cabin Sketch",system-ui,sans-serif;--f-saludo:"Cabin Sketch",system-ui,sans-serif;--p-marca:700;--p-fecha:700;--p-saludo:700;color-scheme:dark }
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;background:var(--fondo);color:var(--fecha);overflow:hidden;overscroll-behavior:none;
+    -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  #lienzo{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .cabecera{position:fixed;left:0;right:0;top:calc(26px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:center;gap:8px;
+    text-align:center;pointer-events:none;opacity:0;transition:opacity 1.8s ease}
+  .cabecera.on{opacity:1}
+  .marca{font:var(--p-marca) 11px/1 var(--f-marca);letter-spacing:.34em;text-transform:uppercase;color:var(--marca)}
+  .fecha{font:var(--p-fecha) 25px/1.1 var(--f-fecha);color:var(--fecha)}
+  .saludo{max-width:min(82vw,340px);margin-top:4px;font:var(--p-saludo) 18px/1.35 var(--f-saludo);color:var(--saludo);text-wrap:balance}
+  .solo{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+  .solo h1{margin:0;font:var(--p-fecha) 44px/1 var(--f-fecha);color:var(--fecha)}
+  .solo p{margin:0;font:var(--p-saludo) 19px/1.4 var(--f-saludo);color:var(--saludo)}
+</style>
+<script>
+  // Móvil, tableta y ordenador.
+  window.ES_MOVIL = true; // se abre en el móvil y en el ordenador
+  // En el ordenador la página se enseña dentro de un marco de móvil (marco.html, en la raíz de la web).
+  (function () {
+    var movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    if (movil || window.top !== window || window.innerWidth < 700) return;
+    var p = location.pathname, i = p.lastIndexOf('/', p.lastIndexOf('/') - 1);
+    location.replace(p.slice(0, i + 1) + 'marco.html?u=' + encodeURIComponent(p.slice(i + 1) + location.search + location.hash));
+  })();
+</script>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Animación: un ramo dibujado con tizas de colores en una pizarra, con un gato, una casita con humo y una mariposa que revolotea"></canvas>
+<header class="cabecera" id="cab">
+  <span class="marca">Ramo del día</span>
+  <span class="fecha">Sábado, 9 de enero</span>
+  <span class="saludo">Buenos días. Hoy no hay clase, solo recreo.</span>
+</header>
+<main class="solo" id="solo" hidden>
+  <h1>Ramo del día</h1>
+  <p>Este ramo solo se abre desde el móvil.</p>
+</main>
+<script>
+// Utilidades comunes de los ramos (se incrustan en cada página).
+window.U = (() => {
+  const TAU = Math.PI * 2;
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const eo2 = (u) => 1 - (1 - u) * (1 - u);
+  const eo3 = (u) => 1 - (1 - u) * (1 - u) * (1 - u);
+  const backOut = (u) => { const c1 = 1.6, c3 = c1 + 1, v = u - 1; return 1 + c3 * v * v * v + c1 * v * v; };
+  function rngF(seed) {
+    return () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const jit = (rng, a) => (rng() - 0.5) * a;
+  function blob(rng, n, r0, amp, freq, ox = 0, oy = 0) {
+    const pts = [], ph = rng() * TAU;
+    for (let i = 0; i < n; i++) {
+      const t = i / n * TAU, r = r0 * (1 + amp * Math.sin(t * freq + ph) + jit(rng, amp * 0.6));
+      pts.push([ox + Math.cos(t) * r, oy + Math.sin(t) * r]);
+    }
+    return pts;
+  }
+  function camino(c, pts, cerrar = true) {
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    if (cerrar) c.closePath();
+  }
+  function lienzo(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
+  function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+  function mezcla(h1, h2, t) {
+    const a = parseInt(h1.slice(1), 16), b = parseInt(h2.slice(1), 16);
+    const m = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+    return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1);
+  }
+  return { TAU, clamp01, eo2, eo3, backOut, rngF, jit, blob, camino, lienzo, rgba, mezcla };
+})();
+window.M = { DPR: 1, S: 1, W: 0, H: 0 };
+
+// Piezas sueltas para los estilos nuevos (desde el 31 de diciembre de 2026). Va incrustado antes del estilo.
+window.P = (() => {
+  const { TAU, camino } = window.U, M = window.M;
+  const xy = (p) => [p.x, p.y];
+  // Contorno del papel del ramo visto de frente.
+  const forma = (arc, barc) => arc.map(xy).concat(barc.slice().reverse().map(xy));
+  // Punto del envoltorio: u = vuelta (0..1), v = de arriba (0) a abajo (1). Gira con el ramo.
+  function enCono(cono, u, v) {
+    const N = cono.N, k = ((u % 1) + 1) % 1 * N, i = Math.floor(k) % N, j = (i + 1) % N, f = k - Math.floor(k);
+    const m = (a, b, q) => a + (b - a) * q, A = cono.top[i], B = cono.top[j], C = cono.bot[i], D = cono.bot[j];
+    return { x: m(m(A.x, B.x, f), m(C.x, D.x, f), v), y: m(m(A.y, B.y, f), m(C.y, D.y, f), v), z: m(A.z, B.z, f), an: Math.abs(B.x - A.x) };
+  }
+  // Traza una línea sobre el envoltorio (solo la parte que se ve). pts = [[u, v], …]
+  function lineaCono(ctx, cono, pts) {
+    let dentro = false; ctx.beginPath();
+    for (const [u, v] of pts) { const p = enCono(cono, u, v); if (p.z < 0.01) { dentro = false; continue; } if (dentro) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); dentro = true; }
+    ctx.stroke();
+  }
+  function luzCono(ctx, arc, izq, der) {
+    const xs = arc.map((p) => p.x), a = Math.min(...xs), b = Math.max(...xs), g = ctx.createLinearGradient(a, 0, b, 0);
+    g.addColorStop(0, izq); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, der);
+    ctx.fillStyle = g; ctx.fillRect(a, 0, b - a, M.H);
+  }
+  function ruta(ctx, pts, dx = 0, dy = 0) { ctx.beginPath(); ctx.moveTo(pts[0].x + dx, pts[0].y + dy); for (const p of pts) ctx.lineTo(p.x + dx, p.y + dy); }
+  // Fuegos: cohete, estallido y ambiente a partir de una pieza dibujada en el origen: pieza(ctx, tamaño, azar1, azar2, tiempo)
+  function fuegos(pieza, { cabeza, caida = 0.35, giro = 4, vida = 1.6, tam = 1 } = {}) {
+    const pon = (ctx, x, y, r, a, s, h, h2, t) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.globalAlpha = Math.max(0, Math.min(1, a)); pieza(ctx, s, h, h2, t); ctx.restore(); };
+    return {
+      cohete(ctx, pos, estela, t, fi) {
+        estela.forEach((q, k) => pon(ctx, q.x, q.y + k * 1.5 * M.DPR, t * 5 + k, 0.85 - k * 0.1, (3.2 - k * 0.28) * M.DPR * tam, ((fi * 7 + k * 3) % 10) / 10, (k * 0.37) % 1, t));
+        if (cabeza) { ctx.save(); ctx.translate(pos.x, pos.y); const q = estela[0] || { x: pos.x, y: pos.y + 1 }; ctx.rotate(Math.atan2(pos.y - q.y, pos.x - q.x)); cabeza(ctx, 6 * M.DPR, t); ctx.restore(); }
+      },
+      estallido(ctx, x, y, R, tau, chispas) {
+        for (const [a, d, life, h, h2] of chispas) {
+          const L = life * vida; if (tau > L) continue;
+          const e = 1 - Math.exp(-4.4 * tau), g = tau / L;
+          pon(ctx, x + Math.cos(a) * R * d * 1.45 * e, y + Math.sin(a) * R * d * 1.45 * e + R * caida * tau * tau, h * 6 + tau * giro * (h2 - 0.3), g < 0.6 ? 1 : (1 - g) / 0.4, (2.6 + h2 * 3.6) * M.DPR * tam, h, h2, tau);
+        }
+      },
+      ambiente(ctx, x, y, R, tau, k) {
+        const e = 1 - Math.exp(-3 * tau);
+        for (let j = 0; j < 14; j++) { const a = j / 14 * TAU + k, d = R * (j % 2 ? 1.45 : 1) * e; pon(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d + R * 0.4 * tau * tau, a, 0.85 * (1 - tau / 1.8), 3 * M.DPR * tam, (j * 0.31 + k * 0.17) % 1, (j * 0.57) % 1, tau); }
+      },
+    };
+  }
+  // Contorno de un pétalo que sale del centro hacia la derecha. forma: r redondo, p en punta, c con muesca, f con flecos.
+  function petalo(c, L, w, f = 'r', r0 = 0) {
+    c.beginPath(); c.moveTo(r0, 0);
+    if (f === 'p') { c.bezierCurveTo(L * 0.25, -w, L * 0.7, -w, L, 0); c.bezierCurveTo(L * 0.7, w, L * 0.25, w, r0, 0); }
+    else if (f === 'c') { c.bezierCurveTo(L * 0.2, -w * 1.15, L * 0.85, -w * 1.25, L, -w * 0.32); c.lineTo(L * 0.88, 0); c.lineTo(L, w * 0.32); c.bezierCurveTo(L * 0.85, w * 1.25, L * 0.2, w * 1.15, r0, 0); }
+    else if (f === 'f') { c.lineTo(L * 0.78, -w); for (let k = 0; k <= 8; k++) c.lineTo(L * (k % 2 ? 1 : 0.87) * (1 - 0.06 * Math.abs(k / 4 - 1)), w * (k / 4 - 1)); c.closePath(); }
+    else { c.bezierCurveTo(L * 0.1, -w * 1.1, L, -w * 1.3, L, 0); c.bezierCurveTo(L, w * 1.3, L * 0.1, w * 1.1, r0, 0); }
+  }
+  // Reparte n copias alrededor del centro.
+  function corona(c, n, a0, fn) { for (let i = 0; i < n; i++) { c.save(); c.rotate(a0 + i / n * TAU); fn(i); c.restore(); } }
+  function estrella(c, x, y, r, n = 5, q = 0.42, a0 = -Math.PI / 2) { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = a0 + i / n * Math.PI, d = i % 2 ? r * q : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.closePath(); }
+  return { petalo, corona, estrella, xy, forma, enCono, lineaCono, luzCono, ruta, fuegos, camino };
+})();
+
+</script>
+<script>
+// Pizarra y tiza: ramo dibujado con tizas de colores en una pizarra de clase, con garabatos, repisa, borrador y una mariposa que revolotea.
+window.ESTILO = (() => {
+  const { TAU, jit, camino, rgba, mezcla, rngF, lienzo, blob } = window.U, P = window.P, M = window.M;
+  const C = { piz: '#23423a', pizO: '#172e29', bl: '#f7f5ec', am: '#ffe07a', ro: '#ff9fb2', az: '#93cdfa', ver: '#a9e29a', na: '#ffb77a', li: '#cdb1ff' };
+  // La tiza: color con grano y huecos, hecho una vez por color
+  const pat = {}; function tiza(c, col, a = 1) { const k = col + a; if (!pat[k]) { const s = 200, l = lienzo(s, s), g = l.getContext('2d'), r = rngF(k.length * 7 + col.charCodeAt(2)); g.fillStyle = rgba(col, 0.68 * a); g.fillRect(0, 0, s, s); for (let i = 0; i < 9000; i++) { g.fillStyle = rgba(col, (0.35 + r() * 0.65) * a); const z = 1 + r() * 1.4; g.fillRect(r() * s, r() * s, z, z); } g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(0,0,0,${0.5 + r() * 0.5})`; const z = 0.8 + r() * 1.5; g.fillRect(r() * s, r() * s, z, z); } pat[k] = l; } return c.createPattern(pat[k], 'repeat'); }
+  const raya = (c, w, col, a) => { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = tiza(c, col, a); c.lineWidth = w; c.stroke(); };
+  const relleno = (c, col, a) => { c.fillStyle = mezcla(C.piz, col, 0.34); c.fill(); c.fillStyle = tiza(c, col, a); c.fill(); };
+  function sombreado(c, x0, x1, h, paso, w, col, a) { c.save(); c.clip(); c.beginPath(); for (let x = x0; x < x1; x += paso) { c.moveTo(x, -h); c.lineTo(x + h * 0.9, h); } raya(c, w, col, a); c.restore(); }
+  const F = P.fuegos((c, s, h, h2) => { const col = [C.bl, C.am, C.ro, C.az, C.ver][Math.floor(h * 5)]; if (h2 < 0.4) { P.estrella(c, 0, 0, s * 1.1); c.strokeStyle = col; c.lineWidth = s * 0.3; c.stroke(); } else if (h2 < 0.6) { c.beginPath(); c.moveTo(0, s * 0.9); c.bezierCurveTo(-s * 1.5, -s * 0.2, -s * 0.6, -s * 1.2, 0, -s * 0.35); c.bezierCurveTo(s * 0.6, -s * 1.2, s * 1.5, -s * 0.2, 0, s * 0.9); c.strokeStyle = col; c.lineWidth = s * 0.3; c.stroke(); } else { c.fillStyle = rgba(col, 0.8); for (let i = 0; i < 4; i++) c.fillRect(Math.cos(i * 2 + h * 6) * s * 0.7, Math.sin(i * 2.4) * s * 0.7, s * 0.35, s * 0.35); } }, { giro: 1.5, caida: 0.7, cabeza: (c, s) => { c.fillStyle = C.bl; c.beginPath(); c.arc(0, 0, s * 0.5, 0, TAU); c.fill(); } });
+  const corazon = (c, x, y, s) => { c.beginPath(); c.moveTo(x, y + s); c.bezierCurveTo(x - s * 1.6, y - s * 0.1, x - s * 0.7, y - s * 1.2, x, y - s * 0.35); c.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.6, y - s * 0.1, x, y + s); };
+  const repisa = () => M.H * 0.93;
+  // Trazo que tiembla un poco, como dibujado a mano varias veces
+  const bule = (t, i) => Math.sin(Math.floor(t * 5) * 12.9 + i * 78.2) * 0.8;
+
+  return {
+    semilla: 20270109, tipos: ['margarita', 'rosa', 'cosmos'], nChispas: 30, burst: 1.1, ...F,
+    pintarFondo(c, W, H, rng) {
+      const D = M.DPR, m = 11 * D, ry = repisa(); const g = c.createRadialGradient(W * 0.5, H * 0.42, W * 0.1, W * 0.5, H * 0.5, H * 0.66); g.addColorStop(0, '#2c5147'); g.addColorStop(0.6, C.piz); g.addColorStop(1, C.pizO); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      // Restos de borrador
+      for (let i = 0; i < 46; i++) { c.save(); c.translate(rng() * W, rng() * H); c.rotate(-0.5 + jit(rng, 0.7)); const l = W * (0.15 + rng() * 0.4), k = c.createLinearGradient(-l / 2, 0, l / 2, 0); k.addColorStop(0, 'rgba(240,250,240,0)'); k.addColorStop(0.5, `rgba(240,250,240,${0.02 + rng() * 0.035})`); k.addColorStop(1, 'rgba(240,250,240,0)'); c.fillStyle = k; c.fillRect(-l / 2, 0, l, (10 + rng() * 26) * D); c.restore(); } for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(245,250,240,${rng() * 0.1})`; c.fillRect(rng() * W, rng() * H, D, D); }
+      // Garabatos: gato, casita, tres en raya, tarta, nube, estrellas y corazones
+      const w = 2 * D, L = (pts, col = C.bl, cerrar) => { c.beginPath(); pts.forEach(([x, y]) => c.lineTo(x, y)); if (cerrar) c.closePath(); raya(c, w, col); };
+      { const x = W * 0.15, y = H * 0.8, s = 27 * D; c.beginPath(); c.ellipse(x, y, s, s * 0.82, 0, 0, TAU); raya(c, w, C.bl); for (const q of [-1, 1]) { L([[x + q * s * 0.85, y - s * 0.4], [x + q * s * 0.82, y - s * 1.2], [x + q * s * 0.3, y - s * 0.8]]); c.beginPath(); c.arc(x + q * s * 0.36, y - s * 0.12, s * 0.09, 0, TAU); c.fillStyle = C.bl; c.fill(); for (const k of [-0.08, 0.1]) L([[x + q * s * 0.6, y + s * (0.2 + k)], [x + q * s * 1.3, y + s * (0.12 + k * 2.2)]]); c.beginPath(); c.arc(x + q * s * 0.13, y + s * 0.2, s * 0.13, 0.1, Math.PI - 0.1); raya(c, w, C.bl); } corazon(c, x, y + s * 0.1, s * 0.07); c.fillStyle = C.ro; c.fill(); }
+      { const x = W * 0.86, y = H * 0.845, s = 25 * D; L([[x - s, y], [x - s, y - s * 1.3], [x + s, y - s * 1.3], [x + s, y]], C.am, true); L([[x - s * 1.25, y - s * 1.2], [x, y - s * 2.3], [x + s * 1.25, y - s * 1.2]], C.na); L([[x - s * 0.25, y], [x - s * 0.25, y - s * 0.7], [x + s * 0.25, y - s * 0.7], [x + s * 0.25, y]], C.ro); for (const q of [-0.65, 0.65]) { c.beginPath(); c.rect(x + q * s - s * 0.17, y - s * 1.02, s * 0.34, s * 0.34); raya(c, w * 0.8, C.az); } }
+      { const x = W * 0.2, y = H * 0.885, s = 13 * D; for (const q of [-0.5, 0.5]) { L([[x + q * s, y - s * 1.5], [x + q * s, y + s * 1.5]], C.az); L([[x - s * 1.5, y + q * s], [x + s * 1.5, y + q * s]], C.az); } for (const [i, j] of [[-1, -1], [0, 0], [1, 1]]) { corazon(c, x + i * s, y + j * s, s * 0.27); raya(c, w * 0.8, C.ro); } for (const [i, j] of [[1, -1], [-1, 0]]) { c.beginPath(); c.arc(x + i * s, y + j * s, s * 0.26, 0, TAU); raya(c, w * 0.8, C.am); } }
+      { const x = W * 0.14, y = H * 0.245, s = 14 * D; c.beginPath(); c.arc(x, y, s, 0, TAU); relleno(c, C.am, 0.55); raya(c, w, C.am); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; L([[x + Math.cos(a) * s * 1.35, y + Math.sin(a) * s * 1.35], [x + Math.cos(a) * s * 1.85, y + Math.sin(a) * s * 1.85]], C.am); } }
+      { const x = W * 0.84, y = H * 0.25, s = 15 * D; c.beginPath(); c.moveTo(x - s * 1.7, y + s * 0.6); c.arc(x - s * 1.1, y, s * 0.7, 2.4, 4.9); c.arc(x, y - s * 0.4, s * 0.9, 3.5, 5.9); c.arc(x + s * 1.1, y, s * 0.7, 4.6, 7.6); c.closePath(); raya(c, w, C.bl); }
+      for (const [x, y, s, col, k] of [[0.075, 0.38, 6, C.ro, 1], [0.93, 0.36, 7, C.am, 0], [0.09, 0.67, 6, C.az, 0], [0.93, 0.68, 6, C.ro, 1], [0.2, 0.71, 5, C.am, 0], [0.8, 0.735, 5, C.ver, 1], [0.36, 0.9, 5, C.ver, 0], [0.66, 0.895, 6, C.ro, 1]]) { if (k) corazon(c, W * x, H * y, s * D); else P.estrella(c, W * x, H * y, s * 1.2 * D); raya(c, w * 0.85, col); }
+      // Marco de madera y repisa con tizas y borrador
+      const mad = (x, y, a, b, v) => { const k = v ? c.createLinearGradient(x, 0, x + a, 0) : c.createLinearGradient(0, y, 0, y + b); k.addColorStop(0, '#d69a5e'); k.addColorStop(0.5, '#b97a42'); k.addColorStop(1, '#7f4d26'); c.fillStyle = k; c.fillRect(x, y, a, b); }; c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 9 * D; mad(0, 0, m, H, true); mad(W - m, 0, m, H, true); mad(0, 0, W, m); mad(0, ry, W, H * 0.022); c.restore(); mad(0, ry + H * 0.022, W, H); c.fillStyle = 'rgba(60,30,10,.35)'; c.fillRect(0, ry + H * 0.022, W, 4 * D); for (let i = 0; i < 26; i++) { c.strokeStyle = 'rgba(90,50,20,.22)'; c.lineWidth = D; const y = ry + H * 0.03 + rng() * H * 0.05, x = rng() * W; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 40 * D, y + jit(rng, 4 * D), x + 90 * D, y); c.stroke(); }
+      [[0.3, C.ro, 30], [0.41, C.am, 24], [0.5, C.az, 32], [0.61, C.ver, 20]].forEach(([x, col, l]) => { const y = ry - 2.5 * D, X = W * x; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(X, y + 4 * D, l * D, 3 * D); const k = c.createLinearGradient(0, y - 4 * D, 0, y + 5 * D); k.addColorStop(0, '#fff'); k.addColorStop(0.35, col); k.addColorStop(1, mezcla(col, '#40302a', 0.4)); c.fillStyle = k; c.beginPath(); c.roundRect(X, y - 4 * D, l * D, 9 * D, 3 * D); c.fill(); }); { const x = W * 0.73, y = ry - 15 * D; c.fillStyle = '#e9e2d2'; c.fillRect(x, y + 11 * D, 62 * D, 9 * D); mad(x - 1 * D, y, 64 * D, 12 * D); }
+    },
+    fondoAnimado(ctx, t) {
+      const D = M.DPR, W = M.W, H = M.H; for (let i = 0; i < 22; i++) { const y = (i * 0.618 + t * 0.018) % 1; ctx.fillStyle = `rgba(250,250,240,${0.35 * Math.sin(y * Math.PI)})`; ctx.fillRect(W * ((i * 0.37) % 1) + Math.sin(t * 0.6 + i) * 9 * D, H * (0.2 + y * 0.72), 1.7 * D, 1.7 * D); }
+      // Humo de la chimenea de la casita
+      ctx.lineCap = 'round'; for (let k = 0; k < 2; k++) { ctx.beginPath(); for (let i = 0; i <= 8; i++) ctx.lineTo(W * 0.895 + k * 6 * D + Math.sin(i * 0.9 - t * 2 + k) * (1.5 + i * 0.5) * D, H * 0.8 - i * 4.4 * D); ctx.strokeStyle = rgba(C.bl, 0.65); ctx.lineWidth = 1.7 * D; ctx.stroke(); }
+      // Mariposa de tiza, con trazo que tiembla
+      const x = W * (0.5 + 0.38 * Math.sin(t * 0.33)), y = H * (0.262 + 0.03 * Math.sin(t * 0.9)), a = 0.35 + 0.65 * Math.abs(Math.sin(t * 5)), s = 12 * D; ctx.save(); ctx.translate(x, y); ctx.rotate(0.25 * Math.sin(t * 0.7)); for (const q of [-1, 1]) { ctx.save(); ctx.scale(q * a, 1); ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(s * 0.6, -s * 1.5 + bule(t, 1) * D, s * 1.7, -s * 1.1, s * 1.25, -s * 0.1); ctx.bezierCurveTo(s * 1.5, s * 0.6 + bule(t, 2) * D, s * 0.6, s * 1.1, 0, s * 0.15); ctx.fillStyle = rgba(C.li, 0.4); ctx.fill(); ctx.strokeStyle = C.li; ctx.lineWidth = 1.8 * D; ctx.stroke(); ctx.restore(); } ctx.strokeStyle = C.bl; ctx.lineWidth = 2 * D; ctx.beginPath(); ctx.moveTo(0, -s * 0.5); ctx.lineTo(0, s * 0.6); ctx.moveTo(0, -s * 0.5); ctx.lineTo(-s * 0.3, -s); ctx.moveTo(0, -s * 0.5); ctx.lineTo(s * 0.3, -s); ctx.stroke(); ctx.restore();
+    },
+    flor(c, R, tipo, rng) {
+      const a0 = rng() * TAU, w = R * 0.045;
+      if (tipo === 'margarita') { for (const [r, g] of [[1, 0], [0.86, TAU / 24]]) P.corona(c, 12, a0 + g, () => { P.petalo(c, R * r, R * 0.17, 'r', R * 0.14); relleno(c, C.bl, g ? 0.75 : 0.35); raya(c, w * 0.75, C.bl); c.beginPath(); c.moveTo(R * 0.35, 0); c.lineTo(R * r * 0.8, 0); c.strokeStyle = rgba(C.piz, 0.55); c.lineWidth = w * 0.5; c.stroke(); }); c.beginPath(); c.arc(0, 0, R * 0.29, 0, TAU); relleno(c, C.am, 0.95); sombreado(c, -R * 0.6, R * 0.3, R * 0.3, R * 0.075, w * 0.6, C.na, 1); c.beginPath(); c.arc(0, 0, R * 0.29, 0, TAU); raya(c, w * 0.8, C.am); }
+      else if (tipo === 'rosa') { for (const [n, r, wd, g, k] of [[6, 1, 0.52, 0, 0.45], [5, 0.76, 0.44, 0.5, 0.62], [4, 0.54, 0.36, 0.1, 0.8]]) P.corona(c, n, a0 + g, () => { P.petalo(c, R * r, R * wd); relleno(c, C.ro, k); sombreado(c, 0, R * r, R * wd, R * 0.1, w * 0.45, C.bl, 0.35); P.petalo(c, R * r, R * wd); raya(c, w, mezcla(C.ro, '#ffffff', 0.35)); }); c.beginPath(); for (let i = 0; i < 46; i++) { const a = a0 + i * 0.32, d = R * 0.3 * i / 46; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } raya(c, w * 0.9, C.bl); }
+      else { const col = rng() < 0.6 ? C.az : C.li; P.corona(c, 8, a0, () => { P.petalo(c, R, R * 0.34, 'c'); relleno(c, col, 0.6); c.beginPath(); for (const s of [-0.5, 0, 0.5]) { c.moveTo(R * 0.28, s * R * 0.08); c.lineTo(R * 0.84, s * R * 0.32); } raya(c, w * 0.55, C.bl, 0.8); P.petalo(c, R, R * 0.34, 'c'); raya(c, w * 0.9, mezcla(col, '#ffffff', 0.35)); }); c.beginPath(); c.arc(0, 0, R * 0.2, 0, TAU); relleno(c, C.am, 0.9); P.corona(c, 11, 0, () => { c.fillStyle = C.na; c.beginPath(); c.arc(R * 0.2, 0, R * 0.036, 0, TAU); c.fill(); }); }
+    },
+    reverso(c, R, tipo, rng) { const col = { margarita: C.bl, rosa: C.ro, cosmos: C.az }[tipo]; P.corona(c, 8, rng(), () => { P.petalo(c, R * 0.95, R * 0.34); relleno(c, col, 0.4); raya(c, R * 0.035, col); }); P.corona(c, 5, 0, () => { P.petalo(c, R * 0.46, R * 0.13, 'p'); relleno(c, C.ver, 0.7); raya(c, R * 0.03, C.ver); }); },
+    rama(c, L, rng, brotes) {
+      const y = (x) => -L * 0.08 * Math.sin(Math.PI * x / L); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5, -L * 0.085, L, 0); raya(c, L * 0.02, C.ver);
+      if (brotes) { for (let i = 0; i < 7; i++) { const x = L * (0.38 + i * 0.1), s = i % 2 ? 1 : -1; c.beginPath(); c.moveTo(x, y(x)); c.lineTo(x + L * 0.03, y(x) + s * L * 0.07); raya(c, L * 0.012, C.ver); c.beginPath(); c.arc(x + L * 0.035, y(x) + s * L * 0.085, L * 0.036, 0, TAU); relleno(c, i % 2 ? C.na : C.am, 0.9); raya(c, L * 0.01, C.bl); } return; }
+      for (let i = 0; i < 7; i++) { const x = L * (0.13 + i * 0.128), l = L * (0.28 - i * 0.017); c.save(); c.translate(x, y(x)); c.rotate((i % 2 ? 1 : -1) * (0.7 + jit(rng, 0.2))); P.petalo(c, l, l * 0.3, 'p'); relleno(c, C.ver, 0.42); raya(c, L * 0.014, C.ver); c.beginPath(); c.moveTo(0, 0); c.lineTo(l * 0.85, 0); for (const q of [0.35, 0.6]) { c.moveTo(l * q, 0); c.lineTo(l * (q + 0.14), -l * 0.12); c.moveTo(l * q, 0); c.lineTo(l * (q + 0.14), l * 0.12); } raya(c, L * 0.008, C.bl, 0.8); c.restore(); }
+    },
+    lazo(c, R) { for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(R * 0.35, R * 0.4, R * 0.5, R); c.lineTo(R * 0.28, R * 0.86); c.lineTo(R * 0.12, R * 0.98); c.closePath(); relleno(c, C.am, 0.45); raya(c, R * 0.05, C.am); c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(R * 0.5, -R * 0.62, R * 1.06, -R * 0.3, R * 0.96, R * 0.05); c.bezierCurveTo(R * 0.86, R * 0.42, R * 0.35, R * 0.26, 0, 0); relleno(c, C.am, 0.75); raya(c, R * 0.055, C.am); c.restore(); } c.beginPath(); c.arc(0, 0, R * 0.17, 0, TAU); relleno(c, C.am, 1); raya(c, R * 0.05, C.bl); },
+    tallo(ctx, pts) { P.ruta(ctx, pts, 0); raya(ctx, 3.4 * M.DPR, C.ver); },
+    conoInterior(ctx, hull) { ctx.fillStyle = '#1a332d'; camino(ctx, hull.map(P.xy)); ctx.fill(); ctx.fillStyle = tiza(ctx, C.az, 0.25); ctx.fill(); ctx.closePath(); raya(ctx, 2 * M.DPR, C.bl, 0.7); },
+    conoFrente(ctx, arc, barc, cono) {
+      const D = M.DPR, f = P.forma(arc, barc); ctx.save(); ctx.fillStyle = '#2b5148'; camino(ctx, f); ctx.fill(); ctx.clip();
+      // Cuaderno: cuadrícula de tiza y corazones de colores
+      ctx.strokeStyle = tiza(ctx, C.bl, 0.42); ctx.lineWidth = 1.1 * D; for (let k = 1; k < 9; k++) P.lineaCono(ctx, cono, Array.from({ length: 65 }, (_, i) => [i / 64, k / 9])); for (let i = 0; i < 26; i++) P.lineaCono(ctx, cono, [[i / 26, 0], [i / 26, 0.5], [i / 26, 1]]);
+      for (let i = 0; i < 11; i++) for (let k = 0; k < 3; k++) { const p = P.enCono(cono, (i + (k % 2) / 2) / 11, 0.2 + k * 0.19); if (p.z < 0.03) continue; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(Math.min(1, p.an / (8 * D)) + 0.05, 1); if ((i + k) % 2) corazon(ctx, 0, 0, (7 - k) * D); else P.estrella(ctx, 0, 0, (8 - k) * D); const col = [C.ro, C.am, C.az, C.ver][(i + k * 2) % 4]; ctx.fillStyle = tiza(ctx, col, 0.7); ctx.fill(); raya(ctx, 1.7 * D, col); ctx.restore(); }
+      P.luzCono(ctx, arc, 'rgba(255,255,255,.08)', 'rgba(5,20,15,.4)'); ctx.restore(); camino(ctx, f); raya(ctx, 3 * D, C.bl); camino(ctx, arc.map(P.xy), false); raya(ctx, 4 * D, C.ro);
+    },
+    cinta(ctx, tramos, bw) { for (const tr of tramos) { const p = tr.map(P.xy); ctx.strokeStyle = '#6d6238'; ctx.lineWidth = bw * tr[0].k; camino(ctx, p, false); ctx.stroke(); raya(ctx, bw * tr[0].k, C.am); } },
+  };
+})();
+
+</script>
+<script>
+// Motor común: fuegos artificiales que forman el ramo, hojas, envoltorio, cinta, lazo y giro de 360°.
+// El aspecto lo pone window.ESTILO (cada día uno distinto).
+(() => {
+'use strict';
+const { TAU, clamp01, eo2, backOut, rngF, jit, lienzo } = window.U;
+const E = window.ESTILO, M = window.M;
+const cv = document.getElementById('lienzo');
+const cab = document.getElementById('cab');
+if (!window.ES_MOVIL) {
+  cv.hidden = true; cab.hidden = true;
+  document.getElementById('solo').hidden = false;
+  return;
+}
+const ctx = cv.getContext('2d');
+
+/* ---------- Tiempo (s) ---------- */
+const T0 = 0.45, STG = 0.27, ROCK = 0.6, BURST = E.burst || 0.9, BLOOM = 0.8;
+const T_HOJA = 3.6, T_CONO = 4.85, D_CONO = 0.9, T_CINTA = 5.7, D_CINTA = 0.45, T_LAZO = 6.0, D_LAZO = 0.5;
+const T_ROT = 6.6, RAMP = 1.2;
+let PERIOD = 8;
+
+/* ---------- Cámara y envoltorio ---------- */
+const TILT = 0.3, FOC = 4.2, CT = Math.cos(TILT), ST = Math.sin(TILT);
+let CA = 1, SA = 0, BOB = 0;
+const YB = -0.75, SLOPE = 0.55, R0 = 0.08, Y_CINTA = -0.42;
+const coneR = (y) => R0 + (y - YB) * SLOPE;
+const yTop = (th) => 0.05 - 0.13 * Math.sin(th) + 0.03 * Math.abs(Math.sin(th * 4.5));
+
+let W = 0, H = 0, DPR = 1, S = 1, CX = 0, CY = 0, fondo = null;
+function proj(x, y, z) {
+  const X1 = x * CA + z * SA, Z1 = z * CA - x * SA;
+  const Y2 = y * CT - Z1 * ST, Z2 = y * ST + Z1 * CT;
+  const k = FOC / (FOC - Z2);
+  return { x: CX + X1 * S * k, y: CY - (Y2 + BOB) * S * k, z: Z2, k };
+}
+function rotN(x, y, z) {
+  const X1 = x * CA + z * SA, Z1 = z * CA - x * SA;
+  return [X1, y * CT - Z1 * ST, y * ST + Z1 * CT];
+}
+
+/* ---------- Escena ---------- */
+let FL = [], RAMAS = [], LAZO = null;
+function crearEscena() {
+  const rng = rngF(E.semilla), tp = E.tipos;
+  FL = [];
+  const defs = [[tp[0], 0, 0.58, 0, 0.18]];
+  const t1 = [tp[1], tp[2], tp[0], tp[1], tp[2]];
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; defs.push([t1[i], Math.cos(a) * 0.26, 0.42, Math.sin(a) * 0.26, 0.165]); }
+  const t2 = [tp[0], tp[1], tp[2], tp[0], tp[1], tp[2]];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3 + TAU / 12; defs.push([t2[i], Math.cos(a) * 0.44, 0.22, Math.sin(a) * 0.44, 0.155]); }
+  const order = [0, 1, 3, 5, 2, 4, 6, 8, 10, 7, 9, 11];
+  defs.forEach((d, i) => {
+    const c = [d[1], d[2], d[3]], r = d[4];
+    let nx = c[0], ny = c[1] + 0.6, nz = c[2];
+    { const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; }
+    const hxz = Math.hypot(c[0], c[2]), ex = hxz > 1e-6 ? c[0] / hxz : 0, ez = hxz > 1e-6 ? c[2] / hxz : 0;
+    const Ep = [ex * 0.035, -0.92, ez * 0.035], Tp = [ex * 0.025, Y_CINTA, ez * 0.025];
+    const B = [c[0] - nx * r * 0.7, c[1] - ny * r * 0.7, c[2] - nz * r * 0.7];
+    const pts = [Ep, Tp, B, c], cum = [0];
+    for (let k = 1; k < 4; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]));
+    const tl = T0 + order.indexOf(i) * STG;
+    const chispas = [];
+    for (let j = 0, n = E.nChispas || 44; j < n; j++) chispas.push([rng() * TAU, 0.5 + rng() * 1.6, 0.6 + rng() * 0.9, rng(), rng()]);
+    FL.push({ tipo: d[0], c, r, n: [nx, ny, nz], rot: rng() * TAU, seed: Math.floor(rng() * 1e9), pts, cum, len: cum[3], stemLen: cum[2], tl, te: tl + ROCK, chispas });
+  });
+  RAMAS = [];
+  for (let j = 0; j < 7; j++) {
+    const a = j / 7 * TAU + 0.2 + jit(rng, 0.25), ca = Math.cos(a), sa = Math.sin(a);
+    RAMAS.push({ a: [ca * 0.28, 0.06, sa * 0.28], b: [ca * 0.74, -0.06 + jit(rng, 0.08), sa * 0.74], brotes: false, seed: Math.floor(rng() * 1e9), t0: T_HOJA + j * 0.11 });
+  }
+  for (let j = 0; j < 5; j++) {
+    const a = j / 5 * TAU + 0.9 + jit(rng, 0.3), ca = Math.cos(a), sa = Math.sin(a);
+    RAMAS.push({ a: [ca * 0.3, 0.22, sa * 0.3], b: [ca * 0.6, 0.6 + jit(rng, 0.08), sa * 0.6], brotes: true, seed: Math.floor(rng() * 1e9), t0: T_HOJA + 0.4 + j * 0.12 });
+  }
+}
+function hacerFondo() {
+  fondo = lienzo(W, H);
+  E.pintarFondo(fondo.getContext('2d'), W, H, rngF(E.semilla + 3));
+}
+function hacerSprites() {
+  for (const f of FL) {
+    const R = f.r * S, sz = Math.ceil(R * 2.8);
+    const dib = (fn) => { const cvs = lienzo(sz, sz), c = cvs.getContext('2d'); c.translate(sz / 2, sz / 2); fn(c); return cvs; };
+    f.spr = dib((c) => E.flor(c, R, f.tipo, rngF(f.seed)));
+    f.sprR = dib((c) => E.reverso(c, R, f.tipo, rngF(f.seed + 1)));
+    f.sz = sz;
+  }
+  for (const r of RAMAS) {
+    const L0 = 0.48 * S, cvs = lienzo(L0 * 1.15 + 10 * DPR, L0 * 0.7), c = cvs.getContext('2d');
+    c.translate(5 * DPR, L0 * 0.35);
+    E.rama(c, L0, rngF(r.seed), r.brotes);
+    r.L0 = L0; r.spr = cvs; r.ox = 5 * DPR; r.oy = L0 * 0.35;
+  }
+  const RB = 0.12 * S, cvs = lienzo(RB * 2.6, RB * 2.6), c = cvs.getContext('2d');
+  c.translate(RB * 1.3, RB * 1.0);
+  E.lazo(c, RB);
+  LAZO = { spr: cvs, ox: RB * 1.3, oy: RB * 1.0 };
+}
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 3);
+  W = Math.round(window.innerWidth * DPR); H = Math.round(window.innerHeight * DPR);
+  cv.width = W; cv.height = H;
+  S = Math.min(H * 0.72 / 1.75, W * 0.84 / 1.3);
+  CX = W / 2; CY = H * 0.56 - 0.085 * S;
+  M.DPR = DPR; M.S = S; M.W = W; M.H = H;
+  hacerFondo();
+  hacerSprites();
+}
+
+/* ---------- Dibujo por fotograma ---------- */
+function pathAt(f, L) {
+  const p = f.pts, c = f.cum;
+  let k = 0;
+  while (k < 2 && c[k + 1] < L) k++;
+  const u = clamp01((L - c[k]) / ((c[k + 1] - c[k]) || 1)), a = p[k], b = p[k + 1];
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+}
+function dibujarTallo(f, L) {
+  const pts = [proj(...f.pts[0])];
+  for (let k = 1; k < 3; k++) {
+    if (f.cum[k] <= L) pts.push(proj(...f.pts[k]));
+    else { pts.push(proj(...pathAt(f, L))); break; }
+  }
+  E.tallo(ctx, pts);
+}
+function dibujarFlor(f, t) {
+  const u = clamp01((t - f.te - 0.15) / BLOOM);
+  if (u <= 0) return;
+  const P = proj(...f.c), N = rotN(...f.n);
+  const fac = 0.5 + 0.5 * Math.abs(N[2]);
+  const th = Math.atan2(-N[1], N[0]);
+  const s = u < 1 ? Math.max(0.05, backOut(u)) : 1;
+  const giro = (1 - (1 - (1 - u) ** 3)) * -0.9;
+  ctx.save();
+  ctx.translate(P.x, P.y);
+  ctx.rotate(th); ctx.scale(fac, 1); ctx.rotate(-th + f.rot + giro);
+  const D = f.sz * P.k * s;
+  ctx.globalAlpha = clamp01(u * 1.6);
+  ctx.drawImage(N[2] < -0.3 ? f.sprR : f.spr, -D / 2, -D / 2, D, D);
+  ctx.restore();
+}
+function dibujarRama(r, t) {
+  const g = eo2(clamp01((t - r.t0) / 0.7));
+  if (g <= 0) return;
+  const A = proj(...r.a), B = proj(...r.b);
+  const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy);
+  if (len < 1) return;
+  const sc = len / r.L0;
+  ctx.save();
+  ctx.translate(A.x, A.y); ctx.rotate(Math.atan2(dy, dx)); ctx.scale(sc * g, sc * (0.4 + 0.6 * g));
+  ctx.globalAlpha = clamp01(g * 1.5);
+  ctx.drawImage(r.spr, -r.ox, -r.oy);
+  ctx.restore();
+}
+function aro(y0fn, rfn, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const th = i / n * TAU, y = y0fn(th), r = rfn(y, th);
+    const p = proj(Math.cos(th) * r, y, Math.sin(th) * r); p.th = th; p.c = Math.cos(th); out.push(p);
+  }
+  return out;
+}
+function envolvente(pts) {
+  const p = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+  const cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function arcoFrontal(pts) {
+  const n = pts.length;
+  let i0 = -1;
+  for (let i = 0; i < n; i++) if (pts[(i - 1 + n) % n].z < 0 && pts[i].z >= 0) { i0 = i; break; }
+  if (i0 < 0) return pts.slice();
+  const arc = [];
+  for (let k = 0; k < n; k++) { const q = pts[(i0 + k) % n]; if (q.z < 0) break; arc.push(q); }
+  return arc;
+}
+let cono = null;
+function calcularCono() {
+  const N = 96;
+  const top = aro(yTop, (y, th) => coneR(y) * (1 + 0.04 * Math.sin(th * 9)), N);
+  const bot = aro(() => YB, () => R0, N);
+  cono = { top, bot, hull: envolvente(top.concat(bot)), N };
+}
+function clipCono(q) {
+  if (q >= 1) return;
+  const yb = proj(0, YB - 0.05, 0).y, yt = proj(0, 0.3, 0).y, y = yb + (yt - yb) * eo2(q);
+  ctx.beginPath(); ctx.rect(0, y, W, H - y); ctx.clip();
+}
+function dibujarConoInterior(q) {
+  ctx.save(); clipCono(q); E.conoInterior(ctx, cono.hull); ctx.restore();
+}
+function dibujarConoFrente(q) {
+  const arc = arcoFrontal(cono.top);
+  if (arc.length < 2) return;
+  const barc = arc.map((p) => cono.bot[Math.round(p.th / TAU * cono.N) % cono.N]);
+  ctx.save(); clipCono(q); E.conoFrente(ctx, arc, barc, cono); ctx.restore();
+}
+function dibujarCinta(t) {
+  const q = clamp01((t - T_CINTA) / D_CINTA);
+  if (q <= 0) return;
+  const r = coneR(Y_CINTA) * 1.06 + 0.012, n = 80, pts = [];
+  for (let i = 0; i <= n; i++) {
+    const th = i / n * TAU, dd = Math.abs(((th - Math.PI / 2 + 3 * Math.PI) % TAU) - Math.PI);
+    const p = proj(Math.cos(th) * r, Y_CINTA, Math.sin(th) * r);
+    p.ok = p.z >= -0.01 && dd <= q * Math.PI + 0.01; p.c = Math.cos(th); pts.push(p);
+  }
+  let cur = null; const tramos = [];
+  for (const p of pts) { if (p.ok) { if (!cur) { cur = []; tramos.push(cur); } cur.push(p); } else cur = null; }
+  E.cinta(ctx, tramos.filter((tr) => tr.length > 1), 0.05 * S);
+}
+function dibujarLazo(t) {
+  if (t < T_LAZO) return;
+  const u = clamp01((t - T_LAZO) / D_LAZO), s = u < 1 ? Math.max(0, backOut(u)) : 1;
+  if (E.adorno) E.adorno(ctx, { proj, rotN, coneR, Y_CINTA, S, s, t }); // opcional: algo pegado al envoltorio que gira con el ramo
+  const r = coneR(Y_CINTA) * 1.06 + 0.03;
+  const p = proj(0, Y_CINTA, r), N = rotN(0, 0, 1);
+  if (N[2] < 0.12) return;
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(N[2] * s * p.k, s * p.k);
+  ctx.drawImage(LAZO.spr, -LAZO.ox, -LAZO.oy);
+  ctx.restore();
+}
+function dibujarCohete(f, t, fi) {
+  const u = (t - f.tl) / ROCK;
+  const pos = proj(...pathAt(f, eo2(u) * f.len));
+  const estela = [];
+  for (let k = 1; k <= 7; k++) { const uk = u - k * 0.025; if (uk < 0) break; estela.push(proj(...pathAt(f, eo2(uk) * f.len))); }
+  E.cohete(ctx, pos, estela, t, fi);
+}
+function dibujarEstallido(f, t) {
+  const tau = t - f.te;
+  if (tau < 0 || tau > BURST + 0.7) return;
+  const p0 = proj(...f.c);
+  E.estallido(ctx, p0.x, p0.y, f.r * S * p0.k, tau, f.chispas, t);
+}
+function dibujarAmbiente(t) {
+  if (t < T_ROT || !E.ambiente) return;
+  const per = 2.2, base = T_ROT + 0.4, kmax = Math.floor((t - base) / per);
+  for (let k = Math.max(0, kmax - 1); k <= kmax; k++) {
+    const tau = t - (base + k * per); if (tau < 0 || tau > 1.8) continue;
+    const h1 = (Math.sin(k * 12.9898) * 43758.5453) % 1, h2 = (Math.sin(k * 78.233) * 12543.123) % 1;
+    const lado = k % 2 ? 1 : -1;
+    E.ambiente(ctx, W * 0.5 + lado * W * (0.22 + Math.abs(h1) * 0.18), H * (0.2 + Math.abs(h2) * 0.1), S * 0.1, tau, k);
+  }
+}
+
+function render(t) {
+  let a = 0; BOB = 0;
+  if (t > T_ROT) {
+    const dt = t - T_ROT;
+    a = ((TAU / PERIOD) * (dt - RAMP * (1 - Math.exp(-dt / RAMP)))) % TAU;
+    BOB = 0.02 * Math.sin(dt * 1.4) * Math.min(1, dt / 2);
+  }
+  CA = Math.cos(a); SA = Math.sin(a);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(fondo, 0, 0);
+  if (E.fondoAnimado) E.fondoAnimado(ctx, t);
+  dibujarAmbiente(t);
+  const qC = clamp01((t - T_CONO) / D_CONO);
+  if (qC > 0) { calcularCono(); dibujarConoInterior(qC); }
+  for (const f of FL) {
+    if (t < f.tl) continue;
+    const L = t < f.te ? eo2((t - f.tl) / ROCK) * f.len : f.len;
+    dibujarTallo(f, Math.min(L, f.stemLen));
+  }
+  const items = [];
+  for (const f of FL) if (t > f.te) items.push({ z: proj(...f.c).z, d: () => dibujarFlor(f, t) });
+  for (const r of RAMAS) if (t > r.t0) items.push({ z: proj((r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2, (r.a[2] + r.b[2]) / 2).z - 0.05, d: () => dibujarRama(r, t) });
+  items.sort((p, q) => p.z - q.z);
+  for (const it of items) it.d();
+  if (qC > 0) dibujarConoFrente(qC);
+  dibujarCinta(t);
+  dibujarLazo(t);
+  FL.forEach((f, i) => { if (t >= f.tl && t < f.te) dibujarCohete(f, t, i); dibujarEstallido(f, t); });
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (E.post) E.post(ctx, t); // opcional: retoque final del fotograma (p. ej. pixelado)
+}
+
+/* ---------- Bucle ---------- */
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tStart = performance.now();
+function reiniciar() { tStart = performance.now() - (reduce ? (T_ROT + 0.2) * 1000 : 0); }
+if (reduce) PERIOD = 16;
+function loop(now) { render((now - tStart) / 1000); requestAnimationFrame(loop); }
+window.addEventListener('pointerdown', reiniciar);
+let rt = 0;
+window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 150); });
+crearEscena();
+resize();
+reiniciar();
+requestAnimationFrame(loop);
+setTimeout(() => cab.classList.add('on'), 250);
+})();
+
+</script>
+<!-- Galería «Ramos» -->
+<script>window.GALERIA_TEMA = { modo: 'noche', fondo: '#23423a', fondo2: '#172e29', texto: '#f7f5ec', acento: '#ffe07a', suave: '#ff9fb2', borde: 'rgba(247,245,236,.35)', celda: 'rgba(255,255,255,.06)', fTitulo: '"Cabin Sketch",system-ui,sans-serif', fTexto: '"Cabin Sketch",system-ui,sans-serif', tamTitulo: '38px', tamTexto: '18px' };</script>
+<script src="../dias.js"></script>
+<script src="../galeria.js"></script>
+</body>
+</html>
