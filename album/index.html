@@ -102,6 +102,21 @@
   .candado.abre .estado{opacity:0;transition:opacity .4s}
 
   /* ================= Libro ================= */
+  /* El libro de Lisboa: ocupa toda la pantalla y se ve siempre en horizontal */
+  .lisboa{position:fixed;inset:0;z-index:55;overflow:hidden;background:#123a78}
+  .lisboa.entra{animation:entra .7s ease-out}
+  .lisboa iframe{display:block;width:100%;height:100%;border:0}
+  /* Con el móvil de pie (o con el giro bloqueado) el libro sale tumbado: hay que girar el móvil para verlo. */
+  @media (orientation:portrait){.lisboa iframe{position:absolute;left:100%;top:0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}}
+  .gira{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:24px;
+    text-align:center;color:#fff;background:#123a78;transition:opacity .6s}
+  .gira.fuera{opacity:0;pointer-events:none}
+  .gira p{margin:0;font:italic 500 34px/1.1 var(--f)}
+  .gira small{display:block;margin-top:10px;font:400 19px/1.3 var(--f);opacity:.8}
+  .gira i{width:62px;height:112px;border:4px solid #fff;border-radius:13px;animation:girar 2.2s ease-in-out infinite}
+  .gira i::after{content:"";display:block;width:16px;height:4px;margin:7px auto 0;border-radius:4px;background:#fff}
+  @keyframes girar{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+  @media (orientation:landscape){.gira{display:none}}
   .libro{position:fixed;inset:0;display:flex;flex-direction:column;
     padding:calc(14px + env(safe-area-inset-top,0px)) 20px calc(84px + env(safe-area-inset-bottom,0px))}
   .libro.entra{animation:entra .7s ease-out}
@@ -359,6 +374,9 @@
   <p class="estado" id="estado" aria-live="polite">Gira las ruedas</p>
 </section>
 
+<main class="lisboa" id="lisboa" hidden></main>
+
+<!-- Álbum de páginas de ejemplo (paginas.js): guardado por si se quiere usar otro día. Ahora se abre el de Lisboa. -->
 <main class="libro" id="libro" hidden>
   <div class="cab-libro">
     <span class="marca">Nuestro álbum</span>
@@ -467,7 +485,7 @@
   });
   async function comprobar() {
     const intento = cifras.join('');
-    if (!abierto && await huella(intento) === HUELLA && cifras.join('') === intento) abrirCandado(true);
+    if (!abierto && await huella(intento) === HUELLA && cifras.join('') === intento) abrirCandado(true, intento);
   }
   // Tirar del candado sin la combinación buena: se sacude.
   function tirar(e) {
@@ -479,16 +497,57 @@
   $('cuerpo').addEventListener('click', tirar);
   $('arco').addEventListener('click', tirar);
 
-  async function abrirCandado(conAnimacion) {
+  // ---------- Lisboa 2026: las páginas están cifradas con la combinación (carpeta lisboa/) ----------
+  let llave = null;
+  async function traer(archivo) {
+    const r = await fetch('lisboa/' + archivo); if (!r.ok) throw new Error('No se pudo cargar ' + archivo);
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  const descifrar = (b) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, llave, b.slice(12));
+  // La usa el libro para pedir cada página grande cuando hace falta.
+  window.paginaLisboa = async (n) => URL.createObjectURL(new Blob([await descifrar(await traer(String(n).padStart(2, '0') + '.bin'))], { type: 'image/jpeg' }));
+  window.salirLisboa = () => location.reload(); // vuelve al candado, con el menú
+  async function prepararLisboa(codigo) {
+    const b = await traer('libro.bin');
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(codigo), 'PBKDF2', false, ['deriveKey']);
+    llave = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b.slice(0, 16), iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return URL.createObjectURL(new Blob([await descifrar(b.slice(16))], { type: 'text/html' }));
+  }
+  async function esperarLisboa(codigo) {
+    for (;;) {
+      try { return await prepararLisboa(codigo); } catch (e) {
+        $('estado').textContent = 'No hay conexión. Toca aquí para probar otra vez';
+        await new Promise((r) => $('estado').addEventListener('click', r, { once: true }));
+        $('estado').textContent = 'Abriendo…';
+      }
+    }
+  }
+  function mostrarLisboa(url, animar) {
+    const marco = h('iframe'); marco.title = 'Lisboa 2026'; marco.src = url;
+    $('lisboa').replaceChildren(marco); $('lisboa').hidden = false; if (animar) $('lisboa').classList.add('entra');
+    marco.addEventListener('load', () => marco.focus());
+    // En el ordenador se tumba el móvil dibujado; en el móvil, se avisa de que hay que girarlo.
+    if (window.top !== window && parent.tumbar) parent.tumbar(true);
+    else if (matchMedia('(orientation: portrait)').matches) {
+      const g = h('div', 'gira'), p = h('p', null, 'Gira el móvil'); p.append(h('small', null, 'Este álbum se mira en horizontal'));
+      g.append(h('i'), p); $('lisboa').append(g);
+      const quitar = () => { g.classList.add('fuera'); setTimeout(() => g.remove(), 700); };
+      g.addEventListener('click', quitar); setTimeout(quitar, 3400);
+    }
+  }
+
+  async function abrirCandado(conAnimacion, codigo) {
     abierto = true;
-    if (!conAnimacion || reducir) { $('candado').hidden = true; mostrarLibro(false); return; }
+    const cargando = esperarLisboa(codigo);
+    if (!conAnimacion || reducir) { const u = await cargando; $('candado').hidden = true; mostrarLisboa(u, false); return; }
     const t = $('tapaLibro');
     $('estado').textContent = '¡Abierto!'; $('estado').classList.add('si');
     t.classList.add('abriendo'); sonar('clac'); vibrar(40);
     await espera(700);
     t.classList.add('cayendo');
     await espera(750);
-    mostrarLibro(true); $('candado').classList.add('abre'); sonar('hoja');
+    const url = await cargando;
+    mostrarLisboa(url, true); $('candado').classList.add('abre'); sonar('hoja');
     await espera(1100);
     $('candado').hidden = true;
   }

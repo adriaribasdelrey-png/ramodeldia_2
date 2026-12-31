@@ -26,6 +26,10 @@
     background:linear-gradient(150deg,#34343a,#0c0c0f 55%,#26262b);
     box-shadow:0 0 0 1.5px #4a4a52,0 50px 110px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.07)}
   .movil iframe{display:block;width:390px;height:844px;border:0;border-radius:46px;background:#000}
+  /* Tumbado: para el álbum, que se ve en horizontal */
+  .tumbado .movil{width:868px;height:414px}
+  .tumbado .movil iframe{width:844px;height:390px}
+  .tumbado .texto{display:none}
   @media (max-width:860px){.texto{display:none}}
 </style>
 </head>
@@ -46,8 +50,12 @@
   if (movil) { location.replace(u); return; }
   var app = document.getElementById('app'), base = location.pathname.replace(/[^\/]*$/, '');
   app.src = u;
+  // El álbum pide poner el móvil en horizontal. Al cambiar de página vuelve a ponerse de pie.
+  var tumbado = false;
+  window.tumbar = function (si) { tumbado = !!si; document.body.classList.toggle('tumbado', tumbado); ajustar(); };
   // Que la dirección de arriba siga a la página que se ve dentro (para recargar o compartir).
   app.addEventListener('load', function () {
+    window.tumbar(false);
     try {
       var l = app.contentWindow.location;
       if (l.pathname.indexOf(base) !== 0) return;
@@ -58,9 +66,10 @@
   });
   // El móvil se encoge si la ventana es pequeña.
   function ajustar() {
-    var s = Math.min(1, (window.innerHeight - 40) / 868, (window.innerWidth - 40) / 414);
+    var ancho = tumbado ? 868 : 414, alto = tumbado ? 414 : 868;
+    var s = Math.min(1, (window.innerHeight - 40) / alto, (window.innerWidth - 40) / ancho);
     document.getElementById('movil').style.transform = 'scale(' + s + ')';
-    var h = document.getElementById('hueco'); h.style.width = 414 * s + 'px'; h.style.height = 868 * s + 'px';
+    var h = document.getElementById('hueco'); h.style.width = ancho * s + 'px'; h.style.height = alto * s + 'px';
   }
   window.addEventListener('resize', ajustar); ajustar();
 })();

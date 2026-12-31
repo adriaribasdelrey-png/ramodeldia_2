@@ -38,6 +38,10 @@ window.RAMOS = [
   { fecha: "2026-12-27", estilo: "Acuarela", fondo: "#f8fafb", colores: ["#4f74c9", "#f5cd45", "#b58ad0"] },
   { fecha: "2026-12-28", estilo: "Papel recortado", fondo: "#f9df93", colores: ["#2f55c7", "#ff7a59", "#1f8a70"] },
   { fecha: "2026-12-29", estilo: "Línea fina", fondo: "#260c19", colores: ["#ff9a76", "#d3beff", "#f8d88c"] },
-  { fecha: "2026-12-30", estilo: "Risografía", fondo: "#f7f2ea", colores: ["#ff6b42", "#6b4fd0", "#ffd93b"] }
+  { fecha: "2026-12-30", estilo: "Risografía", fondo: "#f7f2ea", colores: ["#ff6b42", "#6b4fd0", "#ffd93b"] },
+  { fecha: "2026-12-31", estilo: "Art déco (Nochevieja)", fondo: "#0b0d15", colores: ["#d9ab4a", "#9b1f42", "#0f7a62"] },
+  { fecha: "2027-01-01", estilo: "Porcelana y oro (Año Nuevo)", fondo: "#e9f0ee", colores: ["#5c9c8c", "#f6c4bd", "#c9962f"] },
+  { fecha: "2027-01-02", estilo: "Bordado", fondo: "#ece1cd", colores: ["#d9503f", "#33508f", "#e2a02f"] },
+  { fecha: "2027-01-03", estilo: "Neón", fondo: "#120a20", colores: ["#ff3d9a", "#2fe6ff", "#ffb52e"] }
 ];
 window.DIAS = window.RAMOS.map((r) => r.fecha);
